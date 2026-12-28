@@ -81,6 +81,12 @@ buildExpired = false
   url = '/search/'
   weight = 40
 
+[[menu.main]]
+  identifier = 'about'
+  name = '내 소개'
+  url = '/about/'
+  weight = 50
+
 [markup]
   [markup.goldmark]
     [markup.goldmark.renderer]
