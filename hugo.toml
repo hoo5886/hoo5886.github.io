@@ -58,15 +58,21 @@ buildExpired = false
   weight = 10
 
 [[menu.main]]
-  identifier = 'archives'
-  name = 'Archives'
-  url = '/archives/'
-  weight = 20
+  identifier = 'categories'
+  name = 'Categories'
+  url = '/categories/'
+  weight = 15
 
 [[menu.main]]
   identifier = 'tags'
   name = 'Tags'
   url = '/tags/'
+  weight = 25
+
+[[menu.main]]
+  identifier = 'archives'
+  name = 'Archives'
+  url = '/archives/'
   weight = 30
 
 [[menu.main]]
@@ -74,3 +80,14 @@ buildExpired = false
   name = 'Search'
   url = '/search/'
   weight = 40
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    [markup.goldmark.extensions]
+      [markup.goldmark.extensions.passthrough]
+        enable = true
+        [markup.goldmark.extensions.passthrough.delimiters]
+          block = [['\[', '\]'], ['$$', '$$']]
+          inline = [['\(', '\)'], ['$', '$']]

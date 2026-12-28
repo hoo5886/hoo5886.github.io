@@ -1,0 +1,132 @@
+/* Callouts (GitHub / Obsidian alert blockquotes) */
+.post-content blockquote.callout {
+  --callout-color: #2563eb;
+  --callout-bg: rgba(37, 99, 235, 0.07);
+  margin: 1.25rem 0;
+  padding: 0.9rem 1.1rem;
+  border-inline-start: 4px solid var(--callout-color);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--callout-bg);
+  color: var(--content);
+  font-style: normal;
+}
+
+.post-content blockquote.callout > :last-child {
+  margin-bottom: 0;
+}
+
+.post-content blockquote.callout .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--callout-color);
+}
+
+.post-content blockquote.callout .callout-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.post-content blockquote.callout-note {
+  --callout-color: #2563eb;
+  --callout-bg: rgba(37, 99, 235, 0.07);
+}
+
+.post-content blockquote.callout-tip {
+  --callout-color: #16a34a;
+  --callout-bg: rgba(22, 163, 74, 0.07);
+}
+
+.post-content blockquote.callout-important {
+  --callout-color: #7c3aed;
+  --callout-bg: rgba(124, 58, 237, 0.07);
+}
+
+.post-content blockquote.callout-warning {
+  --callout-color: #d97706;
+  --callout-bg: rgba(217, 119, 6, 0.08);
+}
+
+.post-content blockquote.callout-caution {
+  --callout-color: #dc2626;
+  --callout-bg: rgba(220, 38, 38, 0.07);
+}
+
+:root[data-theme="dark"] .post-content blockquote.callout-note {
+  --callout-color: #60a5fa;
+  --callout-bg: rgba(96, 165, 250, 0.12);
+}
+
+:root[data-theme="dark"] .post-content blockquote.callout-tip {
+  --callout-color: #4ade80;
+  --callout-bg: rgba(74, 222, 128, 0.11);
+}
+
+:root[data-theme="dark"] .post-content blockquote.callout-important {
+  --callout-color: #a78bfa;
+  --callout-bg: rgba(167, 139, 250, 0.12);
+}
+
+:root[data-theme="dark"] .post-content blockquote.callout-warning {
+  --callout-color: #fbbf24;
+  --callout-bg: rgba(251, 191, 36, 0.12);
+}
+
+:root[data-theme="dark"] .post-content blockquote.callout-caution {
+  --callout-color: #f87171;
+  --callout-bg: rgba(248, 113, 113, 0.12);
+}
+
+/* Mermaid diagrams */
+.post-content pre.mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1.5rem 0;
+  padding: 0.75rem 0;
+  overflow-x: auto;
+  background: transparent;
+  border: 0;
+  text-align: center;
+}
+
+.post-content pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Collapsible details blocks */
+.post-content details {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--entry);
+}
+
+.post-content details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+  line-height: 1.5;
+  list-style-position: inside;
+  user-select: none;
+}
+
+.post-content details > summary:hover {
+  opacity: 0.85;
+}
+
+.post-content details[open] > summary {
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-content details > :last-child {
+  margin-bottom: 0;
+}
