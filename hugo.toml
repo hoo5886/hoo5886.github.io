@@ -1,7 +1,7 @@
 baseURL = 'https://hoo5886.github.io/'
 locale = 'ko-kr'
 defaultContentLanguage = 'ko'
-title = "hoo5886's Blog"
+title = "mhkim's journal"
 theme = 'PaperMod'
 hasCJKLanguage = true
 enableRobotsTXT = true
@@ -34,7 +34,7 @@ buildExpired = false
   DateFormat = '2006-01-02'
 
 [params.homeInfoParams]
-  Title = '안녕하세요, 김명후입니다 👋'
+  Title = '안녕하세요, 김명후입니다.'
   Content = 'Software와 AI를 공부하면서 배운 것들을 정리하는 블로그입니다.'
 
 [[params.socialIcons]]
@@ -50,12 +50,6 @@ buildExpired = false
   minMatchCharLength = 0
   limit = 10
   keys = ['title', 'permalink', 'summary', 'content']
-
-[[menu.main]]
-  identifier = 'posts'
-  name = 'Posts'
-  url = '/posts/'
-  weight = 10
 
 [[menu.main]]
   identifier = 'categories'
