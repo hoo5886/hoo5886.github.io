@@ -130,3 +130,248 @@
 .post-content details > :last-child {
   margin-bottom: 0;
 }
+
+/* Homepage collapsible category tree */
+.home-tree {
+  margin: 0.75rem 0 2.5rem;
+}
+
+.home-tree-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+.home-tree-search-wrap {
+  flex: 1 1 240px;
+}
+
+#home-tree-filter {
+  width: 100%;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--entry);
+  color: var(--primary);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+#home-tree-filter::placeholder {
+  color: var(--secondary);
+}
+
+#home-tree-filter:focus {
+  border-color: var(--primary);
+}
+
+.home-tree-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.home-tree-status {
+  margin-right: 0.25rem;
+  font-size: 0.84rem;
+  color: var(--secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-btn {
+  padding: 0.36rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--entry);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tree-btn:hover {
+  background: var(--code-bg);
+  border-color: var(--tertiary);
+}
+
+.tree-folder {
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--entry);
+  overflow: hidden;
+}
+
+.tree-folder[hidden] {
+  display: none;
+}
+
+.tree-folder-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.72rem 0.95rem;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+  color: var(--primary);
+  transition: background 0.15s ease;
+}
+
+.tree-folder-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tree-folder-summary:hover {
+  background: var(--code-bg);
+}
+
+.tree-folder[open] > .tree-folder-summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.tree-chevron {
+  flex-shrink: 0;
+  color: var(--secondary);
+  transition: transform 0.18s ease;
+}
+
+.tree-folder[open] > .tree-folder-summary .tree-chevron {
+  transform: rotate(90deg);
+}
+
+.tree-folder-icon {
+  flex-shrink: 0;
+  color: var(--secondary);
+}
+
+.tree-folder-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.tree-count {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-list {
+  list-style: none;
+  margin: 0.4rem 0.75rem 0.6rem 1.35rem;
+  padding: 0 0 0 0.85rem;
+  border-left: 1px dashed var(--border);
+}
+
+.tree-item {
+  position: relative;
+  margin: 0.12rem 0;
+}
+
+.tree-item[hidden] {
+  display: none;
+}
+
+.tree-item::before {
+  content: "";
+  position: absolute;
+  left: -0.85rem;
+  top: 50%;
+  width: 0.65rem;
+  height: 1px;
+  border-top: 1px dashed var(--border);
+}
+
+.tree-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--content);
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.tree-link:hover {
+  background: var(--code-bg);
+  color: var(--primary);
+}
+
+.tree-file-icon {
+  flex-shrink: 0;
+  color: var(--secondary);
+  opacity: 0.85;
+}
+
+.tree-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.tree-date {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tree-empty {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--secondary);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 600px) {
+  .home-tree-toolbar {
+    align-items: stretch;
+  }
+
+  .home-tree-actions {
+    justify-content: flex-end;
+  }
+
+  .tree-list {
+    margin-left: 1.05rem;
+    margin-right: 0.45rem;
+    padding-left: 0.7rem;
+  }
+
+  .tree-item::before {
+    left: -0.7rem;
+    width: 0.5rem;
+  }
+
+  .tree-link {
+    gap: 0.4rem;
+    padding: 0.42rem 0.45rem;
+  }
+
+  .tree-date {
+    font-size: 0.74rem;
+  }
+}

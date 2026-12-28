@@ -1,0 +1,176 @@
+{{- define "main" }}
+
+{{- if site.Params.homeInfoParams }}
+{{- partial "home_info.html" . }}
+{{- end }}
+
+{{- $allPosts := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
+{{- $allPosts = where $allPosts "Params.hiddenInHomeList" "!=" "true" -}}
+{{- $totalPosts := len $allPosts -}}
+{{- $dateFmt := site.Params.DateFormat | default "2006-01-02" -}}
+
+<section class="home-tree" aria-label="카테고리별 글 트리">
+  <div class="home-tree-toolbar">
+    <div class="home-tree-search-wrap">
+      <input
+        id="home-tree-filter"
+        type="search"
+        placeholder="제목 또는 태그로 필터링..."
+        aria-label="게시글 필터"
+        autocomplete="off"
+      >
+    </div>
+    <div class="home-tree-actions">
+      <span id="home-tree-status" class="home-tree-status" data-total="{{ $totalPosts }}">전체 {{ $totalPosts }}편</span>
+      <button type="button" id="home-tree-expand" class="tree-btn">모두 펼치기</button>
+      <button type="button" id="home-tree-collapse" class="tree-btn">모두 접기</button>
+    </div>
+  </div>
+
+  <div class="tree-root" id="home-tree-root">
+    {{- range site.Taxonomies.categories.ByCount }}
+      {{- $catTitle := .Page.Title -}}
+      {{- $posts := (intersect .Pages $allPosts).ByDate.Reverse -}}
+      {{- if gt (len $posts) 0 }}
+      <details class="tree-folder" open>
+        <summary class="tree-folder-summary">
+          <svg class="tree-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+          <svg class="tree-folder-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="tree-folder-name">{{ $catTitle }}</span>
+          <span class="tree-count" data-total="{{ len $posts }}">{{ len $posts }}</span>
+        </summary>
+        <ul class="tree-list">
+          {{- range $posts }}
+          <li class="tree-item" data-search="{{ lower (printf "%s %s %s" .Title (delimit (.Params.tags | default slice) " ") $catTitle) }}">
+            <a class="tree-link" href="{{ .RelPermalink }}">
+              <svg class="tree-file-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span class="tree-title">{{ .Title }}</span>
+              <time class="tree-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
+            </a>
+          </li>
+          {{- end }}
+        </ul>
+      </details>
+      {{- end }}
+    {{- end }}
+
+    {{- $uncategorized := (where $allPosts "Params.categories" "eq" nil).ByDate.Reverse -}}
+    {{- if gt (len $uncategorized) 0 }}
+      <details class="tree-folder" open>
+        <summary class="tree-folder-summary">
+          <svg class="tree-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+          <svg class="tree-folder-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="tree-folder-name">기타</span>
+          <span class="tree-count" data-total="{{ len $uncategorized }}">{{ len $uncategorized }}</span>
+        </summary>
+        <ul class="tree-list">
+          {{- range $uncategorized }}
+          <li class="tree-item" data-search="{{ lower (printf "%s %s 기타" .Title (delimit (.Params.tags | default slice) " ")) }}">
+            <a class="tree-link" href="{{ .RelPermalink }}">
+              <svg class="tree-file-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span class="tree-title">{{ .Title }}</span>
+              <time class="tree-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
+            </a>
+          </li>
+          {{- end }}
+        </ul>
+      </details>
+    {{- end }}
+  </div>
+
+  <p id="home-tree-empty" class="tree-empty" hidden>일치하는 게시글이 없습니다.</p>
+</section>
+
+<script>
+  (() => {
+    const filterInput = document.getElementById('home-tree-filter');
+    const expandBtn = document.getElementById('home-tree-expand');
+    const collapseBtn = document.getElementById('home-tree-collapse');
+    const statusEl = document.getElementById('home-tree-status');
+    const emptyEl = document.getElementById('home-tree-empty');
+    const rootEl = document.getElementById('home-tree-root');
+    if (!rootEl) return;
+
+    const folders = Array.from(rootEl.querySelectorAll('.tree-folder'));
+    const totalPosts = statusEl ? statusEl.dataset.total : '0';
+
+    if (expandBtn) {
+      expandBtn.addEventListener('click', () => {
+        folders.forEach((folder) => {
+          if (!folder.hidden) folder.open = true;
+        });
+      });
+    }
+
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', () => {
+        folders.forEach((folder) => {
+          folder.open = false;
+        });
+      });
+    }
+
+    if (filterInput) {
+      filterInput.addEventListener('input', () => {
+        const query = filterInput.value.trim().toLowerCase();
+        const matchedLinks = new Set();
+        let visibleFolders = 0;
+
+        folders.forEach((folder) => {
+          const items = Array.from(folder.querySelectorAll('.tree-item'));
+          const countEl = folder.querySelector('.tree-count');
+          let matchedInFolder = 0;
+
+          items.forEach((item) => {
+            const haystack = item.dataset.search || '';
+            const match = !query || haystack.includes(query);
+            item.hidden = !match;
+            if (match) {
+              matchedInFolder += 1;
+              const link = item.querySelector('.tree-link');
+              if (link) matchedLinks.add(link.getAttribute('href'));
+            }
+          });
+
+          if (!query) {
+            folder.hidden = false;
+            visibleFolders += 1;
+            if (countEl) countEl.textContent = countEl.dataset.total;
+          } else if (matchedInFolder > 0) {
+            folder.hidden = false;
+            folder.open = true;
+            visibleFolders += 1;
+            if (countEl) countEl.textContent = String(matchedInFolder);
+          } else {
+            folder.hidden = true;
+          }
+        });
+
+        if (statusEl) {
+          statusEl.textContent = query
+            ? `검색 결과 ${matchedLinks.size} / 전체 ${totalPosts}편`
+            : `전체 ${totalPosts}편`;
+        }
+        if (emptyEl) {
+          emptyEl.hidden = visibleFolders > 0;
+        }
+      });
+    }
+  })();
+</script>
+
+{{- end }}
