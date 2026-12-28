@@ -131,9 +131,25 @@
   margin-bottom: 0;
 }
 
-/* Homepage collapsible category tree */
+/* Homepage collapsible category tree (horizontal wrapping grid) */
+.main:has(.home-tree) {
+  max-width: min(1400px, 96vw);
+}
+
+.main:has(.home-tree) .home-info {
+  min-height: auto;
+  margin: 1.25rem 0 1.75rem;
+}
+
 .home-tree {
-  margin: 0.75rem 0 2.5rem;
+  margin: 0.5rem 0 2.5rem;
+}
+
+.home-tree .tree-root {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: 1rem;
+  align-items: start;
 }
 
 .home-tree-toolbar {
@@ -204,7 +220,7 @@
 }
 
 .tree-folder {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--entry);
