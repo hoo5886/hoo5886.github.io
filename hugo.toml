@@ -1,0 +1,76 @@
+baseURL = 'https://hoo5886.github.io/'
+locale = 'ko-kr'
+defaultContentLanguage = 'ko'
+title = "hoo5886's Blog"
+theme = 'PaperMod'
+hasCJKLanguage = true
+enableRobotsTXT = true
+buildDrafts = false
+buildFuture = false
+buildExpired = false
+
+[pagination]
+  pagerSize = 10
+
+[minify]
+  disableXML = true
+  minifyOutput = true
+
+[outputs]
+  home = ['HTML', 'RSS', 'JSON']
+
+[params]
+  env = 'production'
+  description = 'Go와 개발 기록을 남기는 기술 블로그'
+  author = 'hoo5886'
+  defaultTheme = 'auto'
+  ShowReadingTime = true
+  ShowPostNavLinks = true
+  ShowBreadCrumbs = true
+  ShowCodeCopyButtons = true
+  ShowWordCount = true
+  ShowToc = true
+  TocOpen = false
+  DateFormat = '2006-01-02'
+
+[params.homeInfoParams]
+  Title = '안녕하세요, hoo5886입니다 👋'
+  Content = 'Go와 개발하면서 배운 것들을 정리하는 블로그입니다.'
+
+[[params.socialIcons]]
+  name = 'github'
+  url = 'https://github.com/hoo5886'
+
+[params.fuseOpts]
+  isCaseSensitive = false
+  shouldSort = true
+  location = 0
+  distance = 1000
+  threshold = 0.4
+  minMatchCharLength = 0
+  limit = 10
+  keys = ['title', 'permalink', 'summary', 'content']
+
+[[menu.main]]
+  identifier = 'posts'
+  name = 'Posts'
+  url = '/posts/'
+  weight = 10
+
+[[menu.main]]
+  identifier = 'archives'
+  name = 'Archives'
+  url = '/archives/'
+  weight = 20
+
+[[menu.main]]
+  identifier = 'tags'
+  name = 'Tags'
+  url = '/tags/'
+  weight = 30
+
+[[menu.main]]
+  identifier = 'search'
+  name = 'Search'
+  url = '/search/'
+  weight = 40
