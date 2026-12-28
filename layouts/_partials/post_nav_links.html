@@ -1,0 +1,25 @@
+{{- $allPages := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
+{{- $pages := $allPages -}}
+{{- $catTitle := "" -}}
+{{- $cats := .GetTerms "categories" -}}
+{{- if gt (len $cats) 0 -}}
+  {{- $cat := index $cats 0 -}}
+  {{- $catTitle = $cat.Title -}}
+  {{- $pages = (intersect $cat.Pages $allPages).ByDate.Reverse -}}
+{{- end -}}
+{{- if and (gt (len $pages) 1) (in $pages .) -}}
+<nav class="paginav">
+  {{- with $pages.Next . }}
+  <a class="prev" href="{{ .Permalink }}">
+    <span class="title">« {{ if $catTitle }}{{ $catTitle }} · {{ end }}{{ i18n "prev_page" }}</span>
+    <span>{{- .Name -}}</span>
+  </a>
+  {{- end }}
+  {{- with $pages.Prev . }}
+  <a class="next" href="{{ .Permalink }}">
+    <span class="title">{{ if $catTitle }}{{ $catTitle }} · {{ end }}{{ i18n "next_page" }} »</span>
+    <span>{{- .Name -}}</span>
+  </a>
+  {{- end }}
+</nav>
+{{- end -}}
