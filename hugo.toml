@@ -34,8 +34,8 @@ buildExpired = false
   DateFormat = '2006-01-02'
 
 [params.homeInfoParams]
-  Title = '안녕하세요, hoo5886입니다 👋'
-  Content = 'Go와 개발하면서 배운 것들을 정리하는 블로그입니다.'
+  Title = '안녕하세요, 김명후입니다 👋'
+  Content = 'Software와 AI를 공부하면서 배운 것들을 정리하는 블로그입니다.'
 
 [[params.socialIcons]]
   name = 'github'
@@ -83,7 +83,7 @@ buildExpired = false
 
 [[menu.main]]
   identifier = 'about'
-  name = '내 소개'
+  name = 'About me'
   url = '/about/'
   weight = 50
 

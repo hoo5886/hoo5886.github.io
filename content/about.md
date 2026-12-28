@@ -1,5 +1,5 @@
 ---
-title: "내 소개"
+title: "About me"
 url: "/about/"
 summary: "개발자 hoo5886 소개 페이지"
 hidemeta: true
