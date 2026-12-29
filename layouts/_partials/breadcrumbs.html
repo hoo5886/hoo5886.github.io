@@ -1,0 +1,35 @@
+{{- if (.Param "ShowBreadCrumbs") -}}
+{{- $chevron := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>` -}}
+<nav class="breadcrumbs" role="navigation" aria-label="Breadcrumb">
+  {{- if and .IsPage (eq .Section "posts") -}}
+    <a href="{{ site.Home.RelPermalink }}">{{ i18n "home" | default "Home" }}</a>
+    {{- $cats := .GetTerms "categories" -}}
+    {{- if gt (len $cats) 0 -}}
+      {{- $cat := index $cats 0 -}}
+      {{ $chevron | safeHTML }}
+      <a href="{{ $cat.RelPermalink }}">{{ $cat.LinkTitle }}</a>
+    {{- else -}}
+      {{- with site.GetPage "/posts" -}}
+        {{ $chevron | safeHTML }}
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+      {{- end -}}
+    {{- end -}}
+    {{- $series := .GetTerms "series" -}}
+    {{- if gt (len $series) 0 -}}
+      {{- $ser := index $series 0 -}}
+      {{ $chevron | safeHTML }}
+      <a href="{{ $ser.RelPermalink }}">{{ $ser.LinkTitle }}</a>
+    {{- end -}}
+  {{- else -}}
+    {{- $ancestors := .Ancestors.Reverse -}}
+    {{- range $i, $bc := $ancestors }}
+      {{- if eq $i 0 }}
+        <a href="{{ $bc.RelPermalink }}">{{ i18n "home" | default "Home" }}</a>
+      {{- else }}
+        {{ $chevron | safeHTML }}
+        <a href="{{ $bc.RelPermalink }}">{{ $bc.Title }}</a>
+      {{- end }}
+    {{- end }}
+  {{- end -}}
+</nav>
+{{- end -}}

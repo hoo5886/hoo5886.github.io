@@ -1,7 +1,7 @@
 ---
 title: "About me"
 url: "/about/"
-summary: "개발자 hoo5886 소개 페이지"
+summary: "개발자 김명후 소개 페이지"
 hidemeta: true
 ShowReadingTime: false
 ShowWordCount: false
@@ -9,9 +9,10 @@ ShowPostNavLinks: false
 ShowBreadCrumbs: false
 ShowToc: false
 searchHidden: true
+comments: false
 ---
 
-안녕하세요, **hoo5886**입니다. 👋
+안녕하세요, 김명후입니다. 👋
 
 개발하면서 배운 개념, 문제 해결 과정, 그리고 깊이 공부한 기술들을 오래 남기기 위해 이 블로그를 운영하고 있습니다.
 

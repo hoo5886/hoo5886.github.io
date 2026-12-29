@@ -5,6 +5,7 @@ title = "mhkim's journal"
 theme = 'PaperMod'
 hasCJKLanguage = true
 enableRobotsTXT = true
+enableGitInfo = true
 buildDrafts = false
 buildFuture = false
 buildExpired = false
@@ -19,10 +20,34 @@ buildExpired = false
 [outputs]
   home = ['HTML', 'RSS', 'JSON']
 
+[taxonomies]
+  category = 'categories'
+  tag = 'tags'
+  series = 'series'
+
+[related]
+  includeNewer = true
+  threshold = 30
+  toLower = true
+  [[related.indices]]
+    name = 'series'
+    weight = 100
+  [[related.indices]]
+    name = 'tags'
+    weight = 80
+  [[related.indices]]
+    name = 'categories'
+    weight = 30
+
+[sitemap]
+  changeFreq = 'weekly'
+  priority = 0.5
+
 [params]
   env = 'production'
-  description = 'Go와 개발 기록을 남기는 기술 블로그'
-  author = 'hoo5886'
+  description = 'Software Engineering, Java · Spring, JavaScript, DevOps, AI 연구와 개발 기록을 남기는 기술 블로그'
+  author = '김명후 (hoo5886)'
+  images = ['og-image.png']
   defaultTheme = 'auto'
   ShowReadingTime = true
   ShowPostNavLinks = true
@@ -40,6 +65,33 @@ buildExpired = false
 [[params.socialIcons]]
   name = 'github'
   url = 'https://github.com/hoo5886'
+
+[params.schema]
+  publisherType = 'Person'
+
+# 검색 콘솔 인증 태그 및 방문자 통계 스위치 (필요 시 활성화)
+[params.analytics.google]
+  SiteVerificationTag = ''
+
+[params.analytics.naver]
+  SiteVerificationTag = ''
+
+[params.analytics.goatcounter]
+  enable = false
+  code = ''
+
+# Giscus 댓글 (GitHub Discussions 활성화 후 enable = true, categoryId 입력)
+[params.giscus]
+  enable = false
+  repo = 'hoo5886/hoo5886.github.io'
+  repoId = 'R_kgDOWk4Pqg'
+  category = 'Announcements'
+  categoryId = ''
+  mapping = 'pathname'
+  strict = '1'
+  reactionsEnabled = '1'
+  inputPosition = 'top'
+  lang = 'ko'
 
 [params.fuseOpts]
   isCaseSensitive = false
@@ -82,6 +134,15 @@ buildExpired = false
   weight = 50
 
 [markup]
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    ordered = false
+  [markup.highlight]
+    noClasses = false
+    codeFences = true
+    guessSyntax = true
+    lineNos = false
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true

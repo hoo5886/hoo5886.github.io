@@ -15,10 +15,11 @@
       <input
         id="home-tree-filter"
         type="search"
-        placeholder="제목 또는 태그로 필터링..."
+        placeholder="제목, 태그, 시리즈로 필터링... (단축키 /)"
         aria-label="게시글 필터"
         autocomplete="off"
       >
+      <kbd class="home-tree-kbd" aria-hidden="true">/</kbd>
     </div>
     <div class="home-tree-actions">
       <span id="home-tree-status" class="home-tree-status" data-total="{{ $totalPosts }}">전체 {{ $totalPosts }}편</span>
@@ -32,6 +33,19 @@
       {{- $catTitle := .Page.Title -}}
       {{- $posts := (intersect .Pages $allPosts).ByDate.Reverse -}}
       {{- if gt (len $posts) 0 }}
+        {{- $seriesNames := slice -}}
+        {{- $standalone := slice -}}
+        {{- range $posts -}}
+          {{- $s := .Params.series | default slice -}}
+          {{- if gt (len $s) 0 -}}
+            {{- $sName := index $s 0 -}}
+            {{- if not (in $seriesNames $sName) -}}
+              {{- $seriesNames = $seriesNames | append $sName -}}
+            {{- end -}}
+          {{- else -}}
+            {{- $standalone = $standalone | append . -}}
+          {{- end -}}
+        {{- end -}}
       <details class="tree-folder" open>
         <summary class="tree-folder-summary">
           <svg class="tree-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,20 +57,59 @@
           <span class="tree-folder-name">{{ $catTitle }}</span>
           <span class="tree-count" data-total="{{ len $posts }}">{{ len $posts }}</span>
         </summary>
-        <ul class="tree-list">
-          {{- range $posts }}
-          <li class="tree-item" data-search="{{ lower (printf "%s %s %s" .Title (delimit (.Params.tags | default slice) " ") $catTitle) }}">
-            <a class="tree-link" href="{{ .RelPermalink }}">
-              <svg class="tree-file-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
+        <div class="tree-folder-body">
+          {{- range $seriesNames -}}
+            {{- $sName := . -}}
+            {{- $sortable := slice -}}
+            {{- range $posts -}}
+              {{- $s := .Params.series | default slice -}}
+              {{- if and (gt (len $s) 0) (eq (index $s 0) $sName) -}}
+                {{- $ord := .Params.series_order | default 9999 -}}
+                {{- $sortable = $sortable | append (dict "page" . "order" (int $ord) "date" .Date.Unix) -}}
+              {{- end -}}
+            {{- end -}}
+            {{- $sSorted := sort (sort $sortable "date" "asc") "order" "asc" -}}
+          <details class="tree-subfolder" open>
+            <summary class="tree-subfolder-summary">
+              <svg class="tree-chevron" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
-              <span class="tree-title">{{ .Title }}</span>
-              <time class="tree-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
-            </a>
-          </li>
-          {{- end }}
-        </ul>
+              <span class="tree-series-emoji" aria-hidden="true">📚</span>
+              <span class="tree-subfolder-name">{{ $sName }}</span>
+              <span class="tree-subcount" data-total="{{ len $sSorted }}">{{ len $sSorted }}</span>
+            </summary>
+            <ul class="tree-list">
+              {{- range $i, $entry := $sSorted -}}
+                {{- $p := $entry.page -}}
+              <li class="tree-item" data-search="{{ lower (printf "%s %s %s %s" $p.Title (delimit ($p.Params.tags | default slice) " ") $catTitle $sName) }}">
+                <a class="tree-link" href="{{ $p.RelPermalink }}">
+                  <span class="tree-series-idx">{{ printf "%02d." (add $i 1) }}</span>
+                  <span class="tree-title">{{ $p.Title }}</span>
+                  <time class="tree-date" datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format $dateFmt }}</time>
+                </a>
+              </li>
+              {{- end -}}
+            </ul>
+          </details>
+          {{- end -}}
+
+          {{- if gt (len $standalone) 0 -}}
+          <ul class="tree-list">
+            {{- range $standalone }}
+            <li class="tree-item" data-search="{{ lower (printf "%s %s %s" .Title (delimit (.Params.tags | default slice) " ") $catTitle) }}">
+              <a class="tree-link" href="{{ .RelPermalink }}">
+                <svg class="tree-file-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span class="tree-title">{{ .Title }}</span>
+                <time class="tree-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
+              </a>
+            </li>
+            {{- end }}
+          </ul>
+          {{- end -}}
+        </div>
       </details>
       {{- end }}
     {{- end }}
@@ -74,25 +127,27 @@
           <span class="tree-folder-name">기타</span>
           <span class="tree-count" data-total="{{ len $uncategorized }}">{{ len $uncategorized }}</span>
         </summary>
-        <ul class="tree-list">
-          {{- range $uncategorized }}
-          <li class="tree-item" data-search="{{ lower (printf "%s %s 기타" .Title (delimit (.Params.tags | default slice) " ")) }}">
-            <a class="tree-link" href="{{ .RelPermalink }}">
-              <svg class="tree-file-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-              </svg>
-              <span class="tree-title">{{ .Title }}</span>
-              <time class="tree-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
-            </a>
-          </li>
-          {{- end }}
-        </ul>
+        <div class="tree-folder-body">
+          <ul class="tree-list">
+            {{- range $uncategorized }}
+            <li class="tree-item" data-search="{{ lower (printf "%s %s 기타" .Title (delimit (.Params.tags | default slice) " ")) }}">
+              <a class="tree-link" href="{{ .RelPermalink }}">
+                <svg class="tree-file-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span class="tree-title">{{ .Title }}</span>
+                <time class="tree-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
+              </a>
+            </li>
+            {{- end }}
+          </ul>
+        </div>
       </details>
     {{- end }}
   </div>
 
-  <p id="home-tree-empty" class="tree-empty" hidden>일치하는 게시글이 없습니다.</p>
+  <p id="home-tree-empty" class="tree-empty" hidden>일치하는 게시글이 없습니다. (Esc 키로 초기화)</p>
 </section>
 
 <script>
@@ -106,67 +161,97 @@
     if (!rootEl) return;
 
     const folders = Array.from(rootEl.querySelectorAll('.tree-folder'));
+    const allDetails = Array.from(rootEl.querySelectorAll('details'));
     const totalPosts = statusEl ? statusEl.dataset.total : '0';
 
     if (expandBtn) {
       expandBtn.addEventListener('click', () => {
-        folders.forEach((folder) => {
-          if (!folder.hidden) folder.open = true;
+        allDetails.forEach((d) => {
+          if (!d.hidden) d.open = true;
         });
       });
     }
 
     if (collapseBtn) {
       collapseBtn.addEventListener('click', () => {
-        folders.forEach((folder) => {
-          folder.open = false;
+        allDetails.forEach((d) => {
+          d.open = false;
         });
       });
     }
 
-    if (filterInput) {
-      filterInput.addEventListener('input', () => {
-        const query = filterInput.value.trim().toLowerCase();
-        const matchedLinks = new Set();
-        let visibleFolders = 0;
+    const applyFilter = () => {
+      if (!filterInput) return;
+      const query = filterInput.value.trim().toLowerCase();
+      const matchedLinks = new Set();
+      let visibleFolders = 0;
 
-        folders.forEach((folder) => {
-          const items = Array.from(folder.querySelectorAll('.tree-item'));
-          const countEl = folder.querySelector('.tree-count');
-          let matchedInFolder = 0;
+      folders.forEach((folder) => {
+        const items = Array.from(folder.querySelectorAll('.tree-item'));
+        const countEl = folder.querySelector('.tree-count');
+        let matchedInFolder = 0;
 
-          items.forEach((item) => {
-            const haystack = item.dataset.search || '';
-            const match = !query || haystack.includes(query);
-            item.hidden = !match;
-            if (match) {
-              matchedInFolder += 1;
-              const link = item.querySelector('.tree-link');
-              if (link) matchedLinks.add(link.getAttribute('href'));
-            }
-          });
-
-          if (!query) {
-            folder.hidden = false;
-            visibleFolders += 1;
-            if (countEl) countEl.textContent = countEl.dataset.total;
-          } else if (matchedInFolder > 0) {
-            folder.hidden = false;
-            folder.open = true;
-            visibleFolders += 1;
-            if (countEl) countEl.textContent = String(matchedInFolder);
-          } else {
-            folder.hidden = true;
+        items.forEach((item) => {
+          const haystack = item.dataset.search || '';
+          const match = !query || haystack.includes(query);
+          item.hidden = !match;
+          if (match) {
+            matchedInFolder += 1;
+            const link = item.querySelector('.tree-link');
+            if (link) matchedLinks.add(link.getAttribute('href'));
           }
         });
 
-        if (statusEl) {
-          statusEl.textContent = query
-            ? `검색 결과 ${matchedLinks.size} / 전체 ${totalPosts}편`
-            : `전체 ${totalPosts}편`;
+        folder.querySelectorAll('.tree-subfolder').forEach((sub) => {
+          const subCountEl = sub.querySelector('.tree-subcount');
+          const matchedInSub = Array.from(sub.querySelectorAll('.tree-item')).filter((el) => !el.hidden).length;
+          if (!query) {
+            sub.hidden = false;
+            if (subCountEl) subCountEl.textContent = subCountEl.dataset.total;
+          } else if (matchedInSub > 0) {
+            sub.hidden = false;
+            sub.open = true;
+            if (subCountEl) subCountEl.textContent = String(matchedInSub);
+          } else {
+            sub.hidden = true;
+          }
+        });
+
+        if (!query) {
+          folder.hidden = false;
+          visibleFolders += 1;
+          if (countEl) countEl.textContent = countEl.dataset.total;
+        } else if (matchedInFolder > 0) {
+          folder.hidden = false;
+          folder.open = true;
+          visibleFolders += 1;
+          if (countEl) countEl.textContent = String(matchedInFolder);
+        } else {
+          folder.hidden = true;
         }
-        if (emptyEl) {
-          emptyEl.hidden = visibleFolders > 0;
+      });
+
+      if (statusEl) {
+        statusEl.textContent = query
+          ? `검색 결과 ${matchedLinks.size} / 전체 ${totalPosts}편`
+          : `전체 ${totalPosts}편`;
+      }
+      if (emptyEl) {
+        emptyEl.hidden = visibleFolders > 0;
+      }
+    };
+
+    if (filterInput) {
+      filterInput.addEventListener('input', applyFilter);
+
+      document.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          e.preventDefault();
+          filterInput.focus();
+        } else if (e.key === 'Escape' && document.activeElement === filterInput && filterInput.value) {
+          filterInput.value = '';
+          applyFilter();
         }
       });
     }

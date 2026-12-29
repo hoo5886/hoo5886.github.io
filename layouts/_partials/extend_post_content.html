@@ -32,3 +32,115 @@
   }
 </script>
 {{- end -}}
+
+<dialog id="img-lightbox" class="img-lightbox" aria-label="이미지 확대 보기">
+  <div class="img-lightbox-bar">
+    <span id="img-lightbox-caption" class="img-lightbox-caption"></span>
+    <button type="button" id="img-lightbox-close" class="img-lightbox-close">닫기 (Esc)</button>
+  </div>
+  <div class="img-lightbox-body">
+    <img id="img-lightbox-img" alt="">
+  </div>
+</dialog>
+
+<script>
+  (() => {
+    // 1. Reading progress bar
+    const progressBar = document.getElementById('reading-progress');
+    const article = document.querySelector('.post-single');
+    if (progressBar && article) {
+      let ticking = false;
+      const updateProgress = () => {
+        const rect = article.getBoundingClientRect();
+        const scrollable = Math.max(1, article.offsetHeight - window.innerHeight * 0.75);
+        const passed = Math.min(scrollable, Math.max(0, -rect.top));
+        progressBar.style.width = `${(passed / scrollable) * 100}%`;
+        ticking = false;
+      };
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateProgress);
+        }
+      }, { passive: true });
+      updateProgress();
+    }
+
+    // 2. Sticky ToC Scroll-Spy
+    const tocLinks = Array.from(document.querySelectorAll('.toc-sidebar a[href^="#"]'));
+    if (tocLinks.length > 0) {
+      const headingPairs = tocLinks
+        .map((link) => {
+          const id = decodeURIComponent(link.getAttribute('href').slice(1));
+          const el = document.getElementById(id);
+          return el ? { link, el } : null;
+        })
+        .filter(Boolean);
+
+      if (headingPairs.length > 0) {
+        const setActive = (activeLink) => {
+          tocLinks.forEach((a) => a.classList.toggle('is-active', a === activeLink));
+        };
+        setActive(headingPairs[0].link);
+
+        let spyTick = false;
+        const updateSpy = () => {
+          let current = headingPairs[0];
+          for (const pair of headingPairs) {
+            if (pair.el.getBoundingClientRect().top <= 140) {
+              current = pair;
+            }
+          }
+          setActive(current.link);
+          spyTick = false;
+        };
+        window.addEventListener('scroll', () => {
+          if (!spyTick) {
+            spyTick = true;
+            requestAnimationFrame(updateSpy);
+          }
+        }, { passive: true });
+      }
+    }
+
+    // 3. Code block language headers
+    document.querySelectorAll('.post-content .highlight').forEach((wrap) => {
+      if (wrap.querySelector('.code-header')) return;
+      const code = wrap.querySelector('pre > code[data-lang]');
+      const lang = code ? (code.getAttribute('data-lang') || '').trim() : '';
+      if (!lang || lang === 'mermaid' || lang === 'fallback') return;
+      const header = document.createElement('div');
+      header.className = 'code-header';
+      const label = document.createElement('span');
+      label.className = 'code-lang';
+      label.textContent = lang.toUpperCase();
+      header.appendChild(label);
+      wrap.prepend(header);
+      wrap.classList.add('has-code-header');
+    });
+
+    // 4. Native <dialog> image lightbox
+    const dialog = document.getElementById('img-lightbox');
+    const dialogImg = document.getElementById('img-lightbox-img');
+    const dialogCap = document.getElementById('img-lightbox-caption');
+    const dialogClose = document.getElementById('img-lightbox-close');
+    if (dialog && dialogImg && dialogCap) {
+      document.querySelectorAll('.post-content img').forEach((img) => {
+        if (img.closest('a')) return;
+        img.classList.add('is-zoomable');
+        img.addEventListener('click', () => {
+          dialogImg.src = img.currentSrc || img.src;
+          dialogImg.alt = img.alt || '';
+          dialogCap.textContent = img.alt || img.title || '이미지 보기';
+          dialog.showModal();
+        });
+      });
+      if (dialogClose) {
+        dialogClose.addEventListener('click', () => dialog.close());
+      }
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+    }
+  })();
+</script>

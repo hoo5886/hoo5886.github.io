@@ -1,0 +1,20 @@
+{{- $toc := .TableOfContents -}}
+{{- $hasHeaders := gt (len (findRE "<a " $toc)) 0 -}}
+{{- if $hasHeaders -}}
+  {{- $tocInner := replaceRE "^(?s)\\s*<nav id=\"TableOfContents\">(.*)</nav>\\s*$" "$1" $toc -}}
+<details class="toc toc-inline"{{ if (.Param "TocOpen") }} open{{ end }}>
+  <summary accesskey="c" title="(Alt + C)">
+    <span class="title">{{- i18n "toc" | default "목차" }}</span>
+  </summary>
+  <div class="inner">
+    {{ $tocInner | safeHTML }}
+  </div>
+</details>
+
+<aside class="toc-sidebar" aria-label="목차">
+  <p class="toc-sidebar-title">On this page</p>
+  <nav class="toc-sidebar-nav">
+    {{ $tocInner | safeHTML }}
+  </nav>
+</aside>
+{{- end -}}

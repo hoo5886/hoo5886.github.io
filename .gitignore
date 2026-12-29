@@ -3,3 +3,12 @@
 .hugo_build.lock
 .DS_Store
 Thumbs.db
+
+# Local-only tooling, private lint terms & internal harness docs
+.blog_lint.local
+AGENTS.md
+feature_list.json
+progress.md
+docs/maintenance-guide.md
+scripts/migrate_obsidian.py
+scripts/migration_manifest.json

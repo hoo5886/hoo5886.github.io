@@ -1,0 +1,47 @@
+{{- $g := site.Params.giscus -}}
+{{- if and $g.enable $g.repo $g.repoId $g.categoryId -}}
+<section class="giscus-wrapper" aria-label="댓글">
+  <div id="giscus-container"></div>
+</section>
+<script>
+  (() => {
+    const getGiscusTheme = () =>
+      document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light';
+
+    const container = document.getElementById('giscus-container');
+    if (!container) return;
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.setAttribute('data-repo', '{{ $g.repo }}');
+    script.setAttribute('data-repo-id', '{{ $g.repoId }}');
+    script.setAttribute('data-category', '{{ $g.category | default "Announcements" }}');
+    script.setAttribute('data-category-id', '{{ $g.categoryId }}');
+    script.setAttribute('data-mapping', '{{ $g.mapping | default "pathname" }}');
+    script.setAttribute('data-strict', '{{ $g.strict | default "1" }}');
+    script.setAttribute('data-reactions-enabled', '{{ $g.reactionsEnabled | default "1" }}');
+    script.setAttribute('data-emit-metadata', '0');
+    script.setAttribute('data-input-position', '{{ $g.inputPosition | default "top" }}');
+    script.setAttribute('data-theme', getGiscusTheme());
+    script.setAttribute('data-lang', '{{ $g.lang | default "ko" }}');
+    script.setAttribute('data-loading', 'lazy');
+    container.appendChild(script);
+
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        setTimeout(() => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe || !iframe.contentWindow) return;
+          iframe.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: getGiscusTheme() } } },
+            'https://giscus.app'
+          );
+        }, 0);
+      });
+    }
+  })();
+</script>
+{{- end -}}

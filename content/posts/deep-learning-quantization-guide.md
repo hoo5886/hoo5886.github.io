@@ -4,6 +4,8 @@ date: 2026-10-18T09:00:00+09:00
 draft: false
 categories: ["AI & Deep Learning"]
 tags: ["AI", "Quantization", "Deep Learning", "Knowledge Distillation"]
+series: ["KD-PTQ 경계 조건 실증 분석"]
+series_order: 1
 summary: "딥러닝 양자화(Quantization)의 기본 개념과 하드웨어적 중요성, Scale·Zero-point 핵심 수식, Per-tensor vs Per-channel, PTQ vs QAT, 이상치와 지식 증류의 관계까지 체계적으로 정리합니다."
 math: true
 ---

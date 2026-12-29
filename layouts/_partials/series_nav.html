@@ -1,0 +1,44 @@
+{{- $seriesTerms := .GetTerms "series" -}}
+{{- if gt (len $seriesTerms) 0 -}}
+  {{- $term := index $seriesTerms 0 -}}
+  {{- $seriesName := $term.LinkTitle -}}
+  {{- $allPosts := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
+  {{- $rawPages := intersect $term.Pages $allPosts -}}
+  {{- $sortable := slice -}}
+  {{- range $rawPages -}}
+    {{- $order := .Params.series_order | default 9999 -}}
+    {{- $sortable = $sortable | append (dict "page" . "order" (int $order) "date" .Date.Unix) -}}
+  {{- end -}}
+  {{- $sorted := sort (sort $sortable "date" "asc") "order" "asc" -}}
+  {{- $total := len $sorted -}}
+  {{- if gt $total 1 -}}
+    {{- $currentPos := 0 -}}
+    {{- range $i, $entry := $sorted -}}
+      {{- if eq $entry.page.Permalink $.Permalink -}}
+        {{- $currentPos = add $i 1 -}}
+      {{- end -}}
+    {{- end -}}
+<details class="series-nav" open>
+  <summary class="series-nav-summary">
+    <span class="series-nav-label">📚 시리즈 · {{ $seriesName }}</span>
+    <span class="series-nav-progress">{{ $total }}편 중 {{ $currentPos }}번째</span>
+  </summary>
+  <ol class="series-nav-list">
+    {{- range $i, $entry := $sorted -}}
+      {{- $p := $entry.page -}}
+      {{- $isCurrent := eq $p.Permalink $.Permalink -}}
+    <li class="series-nav-item{{ if $isCurrent }} is-current{{ end }}">
+      {{- if $isCurrent -}}
+        <span class="series-nav-current">
+          <span>{{ add $i 1 }}. {{ $p.Title }}</span>
+          <span class="series-nav-badge">현재 글</span>
+        </span>
+      {{- else -}}
+        <a href="{{ $p.RelPermalink }}">{{ add $i 1 }}. {{ $p.Title }}</a>
+      {{- end -}}
+    </li>
+    {{- end -}}
+  </ol>
+</details>
+  {{- end -}}
+{{- end -}}

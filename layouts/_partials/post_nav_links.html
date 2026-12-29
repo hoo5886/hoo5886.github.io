@@ -1,24 +1,71 @@
 {{- $allPages := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
-{{- $pages := $allPages -}}
-{{- $catTitle := "" -}}
-{{- $cats := .GetTerms "categories" -}}
-{{- if gt (len $cats) 0 -}}
-  {{- $cat := index $cats 0 -}}
-  {{- $catTitle = $cat.Title -}}
-  {{- $pages = (intersect $cat.Pages $allPages).ByDate.Reverse -}}
+{{- $prevPage := false -}}
+{{- $nextPage := false -}}
+{{- $prevLabel := "" -}}
+{{- $nextLabel := "" -}}
+
+{{- /* Priority 1: Series navigation (ordered by series_order ascending) */ -}}
+{{- $seriesTerms := .GetTerms "series" -}}
+{{- if gt (len $seriesTerms) 0 -}}
+  {{- $term := index $seriesTerms 0 -}}
+  {{- $raw := intersect $term.Pages $allPages -}}
+  {{- $sortable := slice -}}
+  {{- range $raw -}}
+    {{- $order := .Params.series_order | default 9999 -}}
+    {{- $sortable = $sortable | append (dict "page" . "order" (int $order) "date" .Date.Unix) -}}
+  {{- end -}}
+  {{- $sorted := sort (sort $sortable "date" "asc") "order" "asc" -}}
+  {{- $total := len $sorted -}}
+  {{- if gt $total 1 -}}
+    {{- range $i, $entry := $sorted -}}
+      {{- if eq $entry.page.Permalink $.Permalink -}}
+        {{- if gt $i 0 -}}
+          {{- $prevPage = (index $sorted (sub $i 1)).page -}}
+          {{- $prevLabel = printf "« 시리즈 이전 편 · %d/%d" $i $total -}}
+        {{- end -}}
+        {{- if lt (add $i 1) $total -}}
+          {{- $nextPage = (index $sorted (add $i 1)).page -}}
+          {{- $nextLabel = printf "시리즈 다음 편 · %d/%d »" (add $i 2) $total -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
-{{- if and (gt (len $pages) 1) (in $pages .) -}}
+
+{{- /* Priority 2: Same-category navigation fallback (newest first) */ -}}
+{{- if and (not $prevPage) (not $nextPage) -}}
+  {{- $pages := $allPages -}}
+  {{- $catTitle := "" -}}
+  {{- $cats := .GetTerms "categories" -}}
+  {{- if gt (len $cats) 0 -}}
+    {{- $cat := index $cats 0 -}}
+    {{- $catTitle = $cat.Title -}}
+    {{- $pages = (intersect $cat.Pages $allPages).ByDate.Reverse -}}
+  {{- end -}}
+  {{- if and (gt (len $pages) 1) (in $pages .) -}}
+    {{- with $pages.Next . -}}
+      {{- $prevPage = . -}}
+      {{- $prevLabel = printf "« %s%s" (cond (ne $catTitle "") (printf "%s · " $catTitle) "") (i18n "prev_page") -}}
+    {{- end -}}
+    {{- with $pages.Prev . -}}
+      {{- $nextPage = . -}}
+      {{- $nextLabel = printf "%s%s »" (cond (ne $catTitle "") (printf "%s · " $catTitle) "") (i18n "next_page") -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if or $prevPage $nextPage -}}
 <nav class="paginav">
-  {{- with $pages.Next . }}
+  {{- with $prevPage }}
   <a class="prev" href="{{ .Permalink }}">
-    <span class="title">« {{ if $catTitle }}{{ $catTitle }} · {{ end }}{{ i18n "prev_page" }}</span>
-    <span>{{- .Name -}}</span>
+    <span class="title">{{ $prevLabel }}</span>
+    <span>{{ .Title }}</span>
   </a>
   {{- end }}
-  {{- with $pages.Prev . }}
+  {{- with $nextPage }}
   <a class="next" href="{{ .Permalink }}">
-    <span class="title">{{ if $catTitle }}{{ $catTitle }} · {{ end }}{{ i18n "next_page" }} »</span>
-    <span>{{- .Name -}}</span>
+    <span class="title">{{ $nextLabel }}</span>
+    <span>{{ .Title }}</span>
   </a>
   {{- end }}
 </nav>
