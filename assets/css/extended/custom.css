@@ -915,3 +915,104 @@ dialog.img-lightbox::backdrop {
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
 }
+
+/* Interactive lab iframe embed (shortcode: {{< lab >}}) */
+.post-content .lab-embed {
+  margin: 1.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--entry);
+}
+
+.post-content .lab-embed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--code-bg);
+}
+
+.post-content .lab-embed-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.post-content .lab-embed-badge {
+  flex-shrink: 0;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="dark"] .post-content .lab-embed-badge {
+  background: rgba(96, 165, 250, 0.18);
+  color: #93c5fd;
+}
+
+.post-content .lab-embed-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-content .lab-embed-open {
+  flex-shrink: 0;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--entry);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.post-content .lab-embed-open:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+:root[data-theme="dark"] .post-content .lab-embed-open:hover {
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+.post-content .lab-embed-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--entry);
+}
+
+.post-content .lab-embed-caption {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--secondary);
+  text-align: left;
+}
+
+@media (max-width: 768px) {
+  .post-content .lab-embed-frame {
+    height: min(72vh, 620px) !important;
+  }
+}

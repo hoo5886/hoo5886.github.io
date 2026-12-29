@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 입체 지형과 2D 등고선 투영 시뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Pretendard:wght@300;400;500;600;700&display=swap');
+    
+    * {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      box-sizing: border-box;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    /* Custom Sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #334155;
+      border-radius: 9999px;
+      height: 6px;
+      width: 100%;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+    input[type=range].amber-slider::-webkit-slider-thumb {
+      background: #fbbf24;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+    }
+    input[type=range].emerald-slider::-webkit-slider-thumb {
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-[#0f172a] text-slate-100 min-h-screen p-3 md:p-6 flex flex-col items-center select-none">
+
+  <div class="w-full max-w-7xl flex flex-col gap-4">
+    
+    <!-- Header & Camera View Presets -->
+    <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#1e293b] border border-slate-700/80 rounded-2xl p-4 shadow-xl">
+      <div class="flex items-start md:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0 mt-0.5 md:mt-0">
+          <i class="fa-solid fa-cube text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg md:text-xl font-bold text-white tracking-tight">3D 손실 지형 &rarr; 2D 등고선 평면도 원리 시각화</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-full">f(x, y) = 0.04x² + 1.2y²</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">3차원 골짜기를 수평으로 자른 단면(높이 <span class="text-amber-400 font-mono">z = c</span>)을 위에서 수직으로 내려다보면 왜 타원형 등고선이 되는지 직접 확인해 보세요.</p>
+        </div>
+      </div>
+
+      <!-- Core Camera Preset Buttons -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="btnView3D" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 hover:bg-sky-400 transition flex items-center gap-1.5 shadow-lg shadow-sky-500/20">
+          <i class="fa-solid fa-cubes"></i>
+          <span>1. 3D 입체 측면 뷰</span>
+        </button>
+        <button id="btnViewTop" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-down-long text-sky-400"></i>
+          <span>2. 위에서 수직으로 보기 (2D 평면도)</span>
+        </button>
+        <button id="btnFlattenAnim" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/40 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-compress text-emerald-400"></i>
+          <span id="flattenBtnText">3. 3D 높이 압축하기</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      
+      <!-- Left 8 Cols: Interactive 3D Viewport -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-3 md:p-4 shadow-xl flex flex-col gap-3 relative">
+          
+          <!-- Top Bar inside 3D Viewport -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+            <div class="flex items-center gap-2 text-slate-300">
+              <i class="fa-solid fa-hand-pointer text-sky-400 animate-bounce"></i>
+              <span><strong>마우스 드래그:</strong> 3D 입체 회전 / 기울이기</span>
+              <span class="text-slate-600">|</span>
+              <span class="text-amber-300 font-mono" id="cameraStatusText">시점: 3D 입체 (기울기 62°)</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input type="checkbox" id="chkDropLines" checked class="accent-amber-400 rounded">
+                <span>수직 투영 점선 표시</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input type="checkbox" id="chkShowFloor" checked class="accent-sky-400 rounded">
+                <span>바닥 2D 평면도 표시</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3D Canvas Container -->
+          <div class="relative w-full aspect-[16/11] bg-[#090d16] rounded-xl overflow-hidden border border-slate-800 shadow-inner">
+            <canvas id="canvas3D" class="w-full h-full block cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+            <!-- Floating Legend Top-Left -->
+            <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md border border-slate-700/70 rounded-xl p-2.5 text-[11px] flex flex-col gap-1.5 pointer-events-none shadow-lg">
+              <div class="font-bold text-slate-200 mb-0.5 border-b border-slate-800 pb-1">3D 공간 구성 요소</div>
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-0.5 bg-sky-400 inline-block"></span>
+                <span class="text-slate-300">8단계 등고선 (높이 z = 0.2 ~ 32)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-2 rounded-sm bg-amber-400/30 border border-amber-400 inline-block"></span>
+                <span class="text-amber-300 font-medium">수평 절단면 (현재 선택 높이 z = c)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                <span class="text-slate-300">일반 경사하강법 (GD) 3D 궤적</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                <span class="text-slate-300">모멘텀 (Momentum) 3D 궤적</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+                <span class="text-slate-300">최솟값 바닥 (0, 0, z=0)</span>
+              </div>
+            </div>
+
+            <!-- Interactive Step-by-Step Banner Bottom -->
+            <div id="viewGuideBanner" class="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-3 pointer-events-none">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-bold shrink-0">!</span>
+                <span id="guideText" class="text-slate-200 leading-snug">
+                  오른쪽의 <strong class="text-amber-300">수평 절단면 높이 슬라이더</strong>를 움직여 3D 그릇을 가로로 잘라보세요. 그 단면이 바닥에 수직으로 내려앉아 타원 등고선이 됩니다!
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Quick Playback Controls for Balls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+            <div class="flex items-center gap-2">
+              <button id="btnToggleBalls" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-bowling-ball"></i>
+                <span id="ballToggleText">3D 공 굴리기: 실행 중</span>
+              </button>
+              <button id="btnRestartBalls" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                <i class="fa-solid fa-rotate-left mr-1"></i>공 위치 초기화
+              </button>
+            </div>
+            <div class="flex items-center gap-4 text-slate-400 font-mono">
+              <span>Step: <strong id="stepCounter" class="text-white">0</strong></span>
+              <span>GD 높이(z): <strong id="gdZText" class="text-rose-400">0.00</strong></span>
+              <span>모멘텀 높이(z): <strong id="momZText" class="text-sky-400">0.00</strong></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right 4 Cols: Synchronized 2D Map & Interactive Sliders -->
+      <div class="lg:col-span-4 flex flex-col gap-4">
+
+        <!-- 1. Synchronized 2D Top-Down Contour Map -->
+        <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-4 shadow-xl flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-map"></i>
+              <span>위에서 내려다본 2D 평면도 (단면 결과)</span>
+            </h2>
+            <span class="text-[11px] text-slate-400">클릭하여 시작점 변경</span>
+          </div>
+
+          <div class="relative w-full aspect-[16/10] bg-[#090d16] rounded-xl overflow-hidden border border-slate-800">
+            <canvas id="canvas2D" class="w-full h-full block cursor-crosshair"></canvas>
+            <div class="absolute top-2 right-2 bg-slate-900/85 px-2 py-0.5 rounded text-[10px] font-mono text-amber-300 border border-amber-500/30 pointer-events-none">
+              노란 타원: z = <span id="sliceBadge2D">14.0</span> 단면
+            </div>
+          </div>
+
+          <!-- Real-time Math Formula Breakdown -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-xs flex flex-col gap-1.5 font-mono">
+            <div class="flex items-center justify-between text-slate-400 text-[11px]">
+              <span>현재 절단면 방정식:</span>
+              <span class="text-amber-300 font-bold">0.04x² + 1.2y² = <span id="mathC">14.0</span></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-800/80 text-[11px]">
+              <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800/60">
+                <div class="text-slate-400">가로 반지름 (완만)</div>
+                <div class="text-sky-300 font-bold mt-0.5">a = &radic;(c/0.04) = <span id="mathA">18.71</span></div>
+              </div>
+              <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800/60">
+                <div class="text-slate-400">세로 반지름 (가파름)</div>
+                <div class="text-rose-300 font-bold mt-0.5">b = &radic;(c/1.2) = <span id="mathB">3.42</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Interactive 3D-to-2D Transformation Sliders -->
+        <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-4 shadow-xl flex flex-col gap-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders text-sky-400"></i>
+            <span>직접 조작하며 이해하기</span>
+          </h2>
+
+          <!-- Control 1: Slicing Plane Height (Loss = c) -->
+          <div class="flex flex-col gap-1.5 bg-slate-900/60 p-3 rounded-xl border border-amber-500/20">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-amber-300 font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>① 수평 절단면 높이 (Loss z = c)</span>
+              </span>
+              <span id="valSliceZ" class="font-mono text-amber-400 font-bold text-sm">14.0</span>
+            </div>
+            <input type="range" id="sliderSliceZ" class="amber-slider my-1" min="0.2" max="32.0" step="0.2" value="14.0">
+            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+              <span>바닥 (0.2)</span>
+              <span class="text-amber-200/80">※ 8개 등고선 높이에 스냅 가능</span>
+              <span>꼭대기 (32.0)</span>
+            </div>
+            <!-- Quick Preset Level Chips -->
+            <div class="flex flex-wrap gap-1 mt-1" id="levelChips">
+              <!-- Populated by JS: 0.2, 0.8, 2, 4, 8, 14, 22, 32 -->
+            </div>
+          </div>
+
+          <!-- Control 2: Camera Pitch Angle (3D to Top-Down 2D) -->
+          <div class="flex flex-col gap-1.5 bg-slate-900/60 p-3 rounded-xl border border-sky-500/20">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-sky-300 font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-video"></i>
+                <span>② 카메라 수직 각도 (시점 전환)</span>
+              </span>
+              <span id="valPitch" class="font-mono text-sky-400 font-bold">62° (입체)</span>
+            </div>
+            <input type="range" id="sliderPitch" min="0" max="85" step="1" value="62">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span class="text-sky-300 font-semibold">0° (수직 탑뷰 = 2D 평면도)</span>
+              <span>85° (완전 측면)</span>
+            </div>
+          </div>
+
+          <!-- Control 3: 3D Height Compression (Z-Scale) -->
+          <div class="flex flex-col gap-1.5 bg-slate-900/60 p-3 rounded-xl border border-emerald-500/20">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-emerald-300 font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-arrows-down-to-line"></i>
+                <span>③ 3D 높이 압축률 (납작하게 누르기)</span>
+              </span>
+              <span id="valZScale" class="font-mono text-emerald-400 font-bold">100%</span>
+            </div>
+            <input type="range" id="sliderZScale" class="emerald-slider" min="0" max="100" step="1" value="100">
+            <p class="text-[11px] text-slate-400 leading-tight mt-0.5">
+              100%에서 <strong>0%</strong>로 줄이면 3차원 그릇의 높이가 바닥으로 납작하게 압축되면서 2차원 동심원(타원) 지도가 됩니다.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Mathematical Model: Ravine Loss Function f(x, y) = 0.04x^2 + 1.2y^2
+    // =========================================================================
+    const CONTOUR_LEVELS = [0.2, 0.8, 2.0, 4.0, 8.0, 14.0, 22.0, 32.0];
+    const MAX_Z = 34.0;
+
+    function lossFunc(x, y) {
+      return 0.04 * x * x + 1.2 * y * y;
+    }
+
+    function gradFunc(x, y) {
+      return { dx: 0.08 * x, dy: 2.4 * y };
+    }
+
+    // =========================================================================
+    // 2. State & Configuration
+    // =========================================================================
+    const canvas3D = document.getElementById('canvas3D');
+    const ctx3D = canvas3D.getContext('2d');
+    const canvas2D = document.getElementById('canvas2D');
+    const ctx2D = canvas2D.getContext('2d');
+
+    // Camera & Projection State
+    let camYaw = -0.55;         // Horizontal rotation (radians)
+    let camPitch = 62 * Math.PI / 180; // Tilt from top-down (0 = directly overhead 2D top view, ~1.1 = side 3D view)
+    let targetYaw = camYaw;
+    let targetPitch = camPitch;
+    
+    let zScale = 1.0;           // 1.0 = full 3D height, 0.0 = flattened to 2D plane
+    let targetZScale = 1.0;
+    let sliceZ = 14.0;          // Current horizontal slicing plane height
+
+    // Interaction flags
+    let isDragging3D = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+    let isAnimatingPreset = false;
+
+    // Optimization Balls (GD vs Momentum)
+    let startPos = { x: -24.0, y: 2.6 }; // Coordinates where 0.04*(-24)^2 + 1.2*(2.6)^2 = 23.04 + 8.11 = 31.15
+    let gdPos = { ...startPos };
+    let momPos = { ...startPos };
+    let momVel = { vx: 0, vy: 0 };
+    let gdPath = [];
+    let momPath = [];
+    let ballsRunning = true;
+    let stepCount = 0;
+    let frameTick = 0;
+
+    const LR = 0.32;    // Scaled for clear visualization on 0.04x^2 + 1.2y^2
+    const BETA = 0.86;
+
+    // =========================================================================
+    // 3. UI Elements Binding
+    // =========================================================================
+    const sliderSliceZ = document.getElementById('sliderSliceZ');
+    const valSliceZ = document.getElementById('valSliceZ');
+    const sliderPitch = document.getElementById('sliderPitch');
+    const valPitch = document.getElementById('valPitch');
+    const sliderZScale = document.getElementById('sliderZScale');
+    const valZScale = document.getElementById('valZScale');
+
+    const sliceBadge2D = document.getElementById('sliceBadge2D');
+    const mathC = document.getElementById('mathC');
+    const mathA = document.getElementById('mathA');
+    const mathB = document.getElementById('mathB');
+
+    const chkDropLines = document.getElementById('chkDropLines');
+    const chkShowFloor = document.getElementById('chkShowFloor');
+    const cameraStatusText = document.getElementById('cameraStatusText');
+    const guideText = document.getElementById('guideText');
+
+    // Generate Quick Snap Chips for the 8 contour levels
+    const levelChipsContainer = document.getElementById('levelChips');
+    CONTOUR_LEVELS.forEach(lvl => {
+      const btn = document.createElement('button');
+      btn.className = 'px-2 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700 transition';
+      btn.innerText = `c=${lvl}`;
+      btn.onclick = () => {
+        sliceZ = lvl;
+        sliderSliceZ.value = lvl;
+        updateSliceUI();
+      };
+      levelChipsContainer.appendChild(btn);
+    });
+
+    function updateSliceUI() {
+      valSliceZ.innerText = sliceZ.toFixed(1);
+      sliceBadge2D.innerText = sliceZ.toFixed(1);
+      mathC.innerText = sliceZ.toFixed(1);
+      const a = Math.sqrt(sliceZ / 0.04);
+      const b = Math.sqrt(sliceZ / 1.2);
+      mathA.innerText = a.toFixed(2);
+      mathB.innerText = b.toFixed(2);
+    }
+
+    // =========================================================================
+    // 4. Ball Trajectory Simulation
+    // =========================================================================
+    function resetBalls(newStart = null) {
+      if (newStart) startPos = { ...newStart };
+      gdPos = { ...startPos };
+      momPos = { ...startPos };
+      momVel = { vx: 0, vy: 0 };
+      gdPath = [{ ...gdPos, z: lossFunc(gdPos.x, gdPos.y) }];
+      momPath = [{ ...momPos, z: lossFunc(momPos.x, momPos.y) }];
+      stepCount = 0;
+      updateBallCounters();
+    }
+
+    function stepBalls() {
+      if (!ballsRunning || stepCount > 180) return;
+
+      // GD update
+      const g1 = gradFunc(gdPos.x, gdPos.y);
+      gdPos.x -= LR * g1.dx;
+      gdPos.y -= LR * g1.dy;
+      gdPath.push({ x: gdPos.x, y: gdPos.y, z: lossFunc(gdPos.x, gdPos.y) });
+
+      // Momentum update
+      const g2 = gradFunc(momPos.x, momPos.y);
+      momVel.vx = BETA * momVel.vx + LR * g2.dx;
+      momVel.vy = BETA * momVel.vy + LR * g2.dy;
+      momPos.x -= momVel.vx;
+      momPos.y -= momVel.vy;
+      momPath.push({ x: momPos.x, y: momPos.y, z: lossFunc(momPos.x, momPos.y) });
+
+      stepCount++;
+      updateBallCounters();
+    }
+
+    function updateBallCounters() {
+      document.getElementById('stepCounter').innerText = stepCount;
+      document.getElementById('gdZText').innerText = lossFunc(gdPos.x, gdPos.y).toFixed(2);
+      document.getElementById('momZText').innerText = lossFunc(momPos.x, momPos.y).toFixed(2);
+    }
+
+    // =========================================================================
+    // 5. 3D Coordinate Projection Engine
+    // =========================================================================
+    // World coordinates:
+    // x in [-28, 28], y in [-5.5, 5.5]
+    // To make the 3D plot visually clear and match the 2D canvas aspect ratio,
+    // we normalize world (x, y) into visual 3D space (vx, vy, vz):
+    // In test.html, x=8 was 320px, y=4.5 was 180px.
+    // For c=32, a = sqrt(32/0.04) = 28.28, b = sqrt(32/1.2) = 5.16.
+    const WORLD_SCALE_X = 8.5;  // 1 unit of x -> 8.5 visual units
+    const WORLD_SCALE_Y = 26.0; // 1 unit of y -> 26 visual units (so the ellipse looks like a ravine)
+    const WORLD_SCALE_Z = 5.2;  // 1 unit of z (loss) -> 5.2 vertical pixels
+
+    function project3D(x, y, z, isFloorPlane = false) {
+      const w = canvas3D.clientWidth;
+      const h = canvas3D.clientHeight;
+
+      const vx = x * WORLD_SCALE_X;
+      const vy = y * WORLD_SCALE_Y;
+
+      // Floor plane sits below the 3D bowl when tilted, and merges when pitch -> 0 or zScale -> 0
+      const floorOffset = -95 * Math.sin(camPitch) * zScale;
+      const vz = isFloorPlane
+        ? floorOffset
+        : (z * WORLD_SCALE_Z * zScale) + (floorOffset * 0.15);
+
+      // 1. Rotate around Z axis by camYaw
+      const cosY = Math.cos(camYaw);
+      const sinY = Math.sin(camYaw);
+      const rx = vx * cosY - vy * sinY;
+      const ry = vx * sinY + vy * cosY;
+
+      // 2. Tilt by camPitch (0 = looking straight down Z axis, PI/2 = looking from side)
+      // When camPitch == 0 and camYaw == 0: screenX = rx, screenY = -ry (exact 2D top-down plot!)
+      const cosP = Math.cos(camPitch);
+      const sinP = Math.sin(camPitch);
+
+      const screenX = rx;
+      const screenY = -ry * cosP - vz * sinP;
+      const depth = ry * sinP - vz * cosP;
+
+      // Responsive scale factor
+      const responsiveScale = Math.min(w / 620, h / 400);
+      // Vertical center shifts down slightly when viewing 3D bowl so high walls fit nicely
+      const centerYOffset = h * 0.54 + (Math.sin(camPitch) * zScale * 42 * responsiveScale);
+
+      return {
+        sx: w / 2 + screenX * responsiveScale,
+        sy: centerYOffset + screenY * responsiveScale,
+        depth: depth
+      };
+    }
+
+    // =========================================================================
+    // 6. Rendering 3D Viewport
+    // =========================================================================
+    function render3D() {
+      const w = canvas3D.clientWidth;
+      const h = canvas3D.clientHeight;
+      ctx3D.clearRect(0, 0, w, h);
+
+      // Smooth interpolation if preset animation is active
+      if (isAnimatingPreset) {
+        camYaw += (targetYaw - camYaw) * 0.12;
+        camPitch += (targetPitch - camPitch) * 0.12;
+        zScale += (targetZScale - zScale) * 0.12;
+
+        // Sync sliders with animated values
+        const deg = Math.round(camPitch * 180 / Math.PI);
+        sliderPitch.value = deg;
+        updatePitchLabel(deg);
+
+        const zsPct = Math.round(zScale * 100);
+        sliderZScale.value = zsPct;
+        valZScale.innerText = `${zsPct}%`;
+
+        if (
+          Math.abs(camYaw - targetYaw) < 0.003 &&
+          Math.abs(camPitch - targetPitch) < 0.003 &&
+          Math.abs(zScale - targetZScale) < 0.003
+        ) {
+          camYaw = targetYaw;
+          camPitch = targetPitch;
+          zScale = targetZScale;
+          isAnimatingPreset = false;
+        }
+      }
+
+      // 1. Draw Floor 2D Projection Plane (if enabled and visible)
+      if (chkShowFloor.checked && (camPitch > 0.02 || zScale > 0.02)) {
+        drawFloorPlane();
+      }
+
+      // 2. Draw 3D Parabolic Wireframe Surface Ribbons (Radial & Longitudinal lines)
+      draw3DSurfaceMesh();
+
+      // 3. Draw the 8 Contour Rings on the 3D Surface
+      for (const c of CONTOUR_LEVELS) {
+        const isNearSlice = Math.abs(c - sliceZ) < 0.35;
+        draw3DEllipseRing(
+          c,
+          false,
+          isNearSlice ? '#fbbf24' : 'rgba(56, 189, 248, 0.55)',
+          isNearSlice ? 2.5 : 1.3
+        );
+      }
+
+      // 4. Draw Translucent Slicing Plane at height z = sliceZ
+      drawSlicingPlane(sliceZ);
+
+      // 5. Draw Vertical Drop-Lines connecting 3D Slicing Ring down to 2D Floor
+      if (chkDropLines.checked && camPitch > 0.05 && zScale > 0.05) {
+        drawVerticalDropLines(sliceZ);
+      }
+
+      // 6. Draw 3D Trajectories & Floor Shadow Trajectories (GD & Momentum)
+      drawTrajectories3D();
+
+      // 7. Draw Global Minimum Point (0,0,0)
+      const opt3D = project3D(0, 0, 0, false);
+      ctx3D.fillStyle = '#22c55e';
+      ctx3D.beginPath();
+      ctx3D.arc(opt3D.sx, opt3D.sy, 5.5, 0, Math.PI * 2);
+      ctx3D.fill();
+    }
+
+    function drawFloorPlane() {
+      // Draw a subtle grid plate on the floor
+      const maxX = 29;
+      const maxY = 5.4;
+      const corners = [
+        project3D(-maxX, -maxY, 0, true),
+        project3D(maxX, -maxY, 0, true),
+        project3D(maxX, maxY, 0, true),
+        project3D(-maxX, maxY, 0, true)
+      ];
+
+      ctx3D.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx3D.strokeStyle = 'rgba(51, 65, 85, 0.6)';
+      ctx3D.lineWidth = 1;
+      ctx3D.beginPath();
+      ctx3D.moveTo(corners[0].sx, corners[0].sy);
+      for (let i = 1; i < 4; i++) ctx3D.lineTo(corners[i].sx, corners[i].sy);
+      ctx3D.closePath();
+      ctx3D.fill();
+      ctx3D.stroke();
+
+      // Floor Axes
+      const xStart = project3D(-maxX, 0, 0, true);
+      const xEnd = project3D(maxX, 0, 0, true);
+      const yStart = project3D(0, -maxY, 0, true);
+      const yEnd = project3D(0, maxY, 0, true);
+
+      ctx3D.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx3D.beginPath();
+      ctx3D.moveTo(xStart.sx, xStart.sy);
+      ctx3D.lineTo(xEnd.sx, xEnd.sy);
+      ctx3D.moveTo(yStart.sx, yStart.sy);
+      ctx3D.lineTo(yEnd.sx, yEnd.sy);
+      ctx3D.stroke();
+
+      // Draw all 8 projected 2D contour ellipses on the floor
+      for (const c of CONTOUR_LEVELS) {
+        draw3DEllipseRing(c, true, 'rgba(56, 189, 248, 0.22)', 1.0);
+      }
+
+      // Highlight the current slice's shadow ellipse on the floor
+      draw3DEllipseRing(sliceZ, true, 'rgba(251, 191, 36, 0.85)', 2.0, true);
+
+      // Floor minimum point
+      const optFloor = project3D(0, 0, 0, true);
+      ctx3D.fillStyle = 'rgba(34, 197, 94, 0.6)';
+      ctx3D.beginPath();
+      ctx3D.arc(optFloor.sx, optFloor.sy, 4, 0, Math.PI * 2);
+      ctx3D.fill();
+    }
+
+    function draw3DSurfaceMesh() {
+      // Draw radial ribs from (0,0,0) up to c=32 to show the 3D bowl curvature clearly
+      const numRays = 24;
+      const maxC = 32.0;
+      const aMax = Math.sqrt(maxC / 0.04);
+      const bMax = Math.sqrt(maxC / 1.2);
+
+      ctx3D.strokeStyle = 'rgba(51, 65, 85, 0.38)';
+      ctx3D.lineWidth = 1;
+
+      for (let i = 0; i < numRays; i++) {
+        const theta = (i / numRays) * Math.PI * 2;
+        ctx3D.beginPath();
+        const steps = 18;
+        for (let s = 0; s <= steps; s++) {
+          const frac = s / steps;
+          const x = frac * aMax * Math.cos(theta);
+          const y = frac * bMax * Math.sin(theta);
+          const z = lossFunc(x, y);
+          const pt = project3D(x, y, z, false);
+          if (s === 0) ctx3D.moveTo(pt.sx, pt.sy);
+          else ctx3D.lineTo(pt.sx, pt.sy);
+        }
+        ctx3D.stroke();
+      }
+    }
+
+    function draw3DEllipseRing(c, onFloor, color, width, dashed = false) {
+      const a = Math.sqrt(c / 0.04);
+      const b = Math.sqrt(c / 1.2);
+      const segments = 72;
+
+      ctx3D.save();
+      ctx3D.strokeStyle = color;
+      ctx3D.lineWidth = width;
+      if (dashed) ctx3D.setLineDash([4, 4]);
+
+      ctx3D.beginPath();
+      for (let i = 0; i <= segments; i++) {
+        const theta = (i / segments) * Math.PI * 2;
+        const x = a * Math.cos(theta);
+        const y = b * Math.sin(theta);
+        const pt = project3D(x, y, c, onFloor);
+        if (i === 0) ctx3D.moveTo(pt.sx, pt.sy);
+        else ctx3D.lineTo(pt.sx, pt.sy);
+      }
+      ctx3D.stroke();
+      ctx3D.restore();
+    }
+
+    function drawSlicingPlane(c) {
+      // Draw a translucent rectangular horizontal slicing plane at height z = c
+      const maxX = 28.5;
+      const maxY = 5.3;
+      const corners = [
+        project3D(-maxX, -maxY, c, false),
+        project3D(maxX, -maxY, c, false),
+        project3D(maxX, maxY, c, false),
+        project3D(-maxX, maxY, c, false)
+      ];
+
+      ctx3D.save();
+      ctx3D.fillStyle = 'rgba(251, 191, 36, 0.07)';
+      ctx3D.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx3D.lineWidth = 1;
+      ctx3D.beginPath();
+      ctx3D.moveTo(corners[0].sx, corners[0].sy);
+      for (let i = 1; i < 4; i++) ctx3D.lineTo(corners[i].sx, corners[i].sy);
+      ctx3D.closePath();
+      ctx3D.fill();
+      ctx3D.stroke();
+
+      // Highlight the exact intersection ellipse where the slicing plane cuts the 3D surface
+      draw3DEllipseRing(c, false, '#fbbf24', 2.8, false);
+      ctx3D.restore();
+    }
+
+    function drawVerticalDropLines(c) {
+      const a = Math.sqrt(c / 0.04);
+      const b = Math.sqrt(c / 1.2);
+      const numLines = 12;
+
+      ctx3D.save();
+      ctx3D.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx3D.lineWidth = 1.2;
+      ctx3D.setLineDash([3, 4]);
+
+      for (let i = 0; i < numLines; i++) {
+        const theta = (i / numLines) * Math.PI * 2;
+        const x = a * Math.cos(theta);
+        const y = b * Math.sin(theta);
+
+        const topPt = project3D(x, y, c, false);
+        const botPt = project3D(x, y, 0, true);
+
+        ctx3D.beginPath();
+        ctx3D.moveTo(topPt.sx, topPt.sy);
+        ctx3D.lineTo(botPt.sx, botPt.sy);
+        ctx3D.stroke();
+
+        // Small dot at intersection & floor
+        ctx3D.fillStyle = '#fbbf24';
+        ctx3D.beginPath();
+        ctx3D.arc(botPt.sx, botPt.sy, 2, 0, Math.PI * 2);
+        ctx3D.fill();
+      }
+      ctx3D.restore();
+    }
+
+    function drawTrajectories3D() {
+      // Helper to draw a path on 3D surface or 2D floor
+      const drawPath = (path, onFloor, color, width) => {
+        if (path.length < 2) return;
+        ctx3D.strokeStyle = color;
+        ctx3D.lineWidth = width;
+        ctx3D.beginPath();
+        for (let i = 0; i < path.length; i++) {
+          const pt = project3D(path[i].x, path[i].y, path[i].z, onFloor);
+          if (i === 0) ctx3D.moveTo(pt.sx, pt.sy);
+          else ctx3D.lineTo(pt.sx, pt.sy);
+        }
+        ctx3D.stroke();
+      };
+
+      // Floor 2D Shadow Paths
+      if (chkShowFloor.checked && (camPitch > 0.02 || zScale > 0.02)) {
+        drawPath(gdPath, true, 'rgba(239, 68, 68, 0.5)', 1.5);
+        drawPath(momPath, true, 'rgba(56, 189, 248, 0.5)', 1.5);
+      }
+
+      // 3D Surface Paths
+      drawPath(gdPath, false, '#ef4444', 2.4);
+      drawPath(momPath, false, '#38bdf8', 2.4);
+
+      // Current Ball Positions in 3D + Drop Line to Floor
+      const gdLast = gdPath[gdPath.length - 1];
+      const momLast = momPath[momPath.length - 1];
+
+      if (gdLast) {
+        const p3d = project3D(gdLast.x, gdLast.y, gdLast.z, false);
+        const pFl = project3D(gdLast.x, gdLast.y, 0, true);
+        if (chkShowFloor.checked && camPitch > 0.05) {
+          ctx3D.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+          ctx3D.setLineDash([2, 2]);
+          ctx3D.beginPath();
+          ctx3D.moveTo(p3d.sx, p3d.sy);
+          ctx3D.lineTo(pFl.sx, pFl.sy);
+          ctx3D.stroke();
+          ctx3D.setLineDash([]);
+        }
+        ctx3D.fillStyle = '#ef4444';
+        ctx3D.beginPath();
+        ctx3D.arc(p3d.sx, p3d.sy, 5.5, 0, Math.PI * 2);
+        ctx3D.fill();
+      }
+
+      if (momLast) {
+        const p3d = project3D(momLast.x, momLast.y, momLast.z, false);
+        const pFl = project3D(momLast.x, momLast.y, 0, true);
+        if (chkShowFloor.checked && camPitch > 0.05) {
+          ctx3D.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx3D.setLineDash([2, 2]);
+          ctx3D.beginPath();
+          ctx3D.moveTo(p3d.sx, p3d.sy);
+          ctx3D.lineTo(pFl.sx, pFl.sy);
+          ctx3D.stroke();
+          ctx3D.setLineDash([]);
+        }
+        ctx3D.fillStyle = '#38bdf8';
+        ctx3D.beginPath();
+        ctx3D.arc(p3d.sx, p3d.sy, 5.5, 0, Math.PI * 2);
+        ctx3D.fill();
+      }
+    }
+
+    // =========================================================================
+    // 7. Rendering 2D Synchronized Top-Down Contour Map (Right Panel)
+    // =========================================================================
+    function to2DScreen(x, y) {
+      const w = canvas2D.clientWidth;
+      const h = canvas2D.clientHeight;
+      const scaleX = (w * 0.42) / 28.5;
+      const scaleY = (h * 0.40) / 5.2;
+      return {
+        sx: w / 2 + x * scaleX,
+        sy: h / 2 - y * scaleY,
+        scaleX,
+        scaleY
+      };
+    }
+
+    function render2D() {
+      const w = canvas2D.clientWidth;
+      const h = canvas2D.clientHeight;
+      ctx2D.clearRect(0, 0, w, h);
+
+      const center = to2DScreen(0, 0);
+
+      // Axes
+      ctx2D.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+      ctx2D.lineWidth = 1;
+      ctx2D.beginPath();
+      ctx2D.moveTo(0, center.sy);
+      ctx2D.lineTo(w, center.sy);
+      ctx2D.moveTo(center.sx, 0);
+      ctx2D.lineTo(center.sx, h);
+      ctx2D.stroke();
+
+      // 8 Fixed Contour Ellipses (Exact formula from test.html)
+      for (const c of CONTOUR_LEVELS) {
+        const a = Math.sqrt(c / 0.04);
+        const b = Math.sqrt(c / 1.2);
+        ctx2D.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx2D.lineWidth = 1.2;
+        ctx2D.beginPath();
+        ctx2D.ellipse(center.sx, center.sy, a * center.scaleX, b * center.scaleY, 0, 0, Math.PI * 2);
+        ctx2D.stroke();
+      }
+
+      // Highlight Current Slicing Plane Ellipse (z = sliceZ)
+      const aSlice = Math.sqrt(sliceZ / 0.04);
+      const bSlice = Math.sqrt(sliceZ / 1.2);
+      ctx2D.strokeStyle = '#fbbf24';
+      ctx2D.lineWidth = 2.4;
+      ctx2D.beginPath();
+      ctx2D.ellipse(center.sx, center.sy, aSlice * center.scaleX, bSlice * center.scaleY, 0, 0, Math.PI * 2);
+      ctx2D.stroke();
+
+      // Draw GD & Momentum 2D trajectories
+      const draw2DPath = (path, color) => {
+        if (path.length < 2) return;
+        ctx2D.strokeStyle = color;
+        ctx2D.lineWidth = 1.8;
+        ctx2D.beginPath();
+        for (let i = 0; i < path.length; i++) {
+          const pt = to2DScreen(path[i].x, path[i].y);
+          if (i === 0) ctx2D.moveTo(pt.sx, pt.sy);
+          else ctx2D.lineTo(pt.sx, pt.sy);
+        }
+        ctx2D.stroke();
+      };
+
+      draw2DPath(gdPath, '#ef4444');
+      draw2DPath(momPath, '#38bdf8');
+
+      // Current 2D Particles
+      const gdPt = to2DScreen(gdPos.x, gdPos.y);
+      ctx2D.fillStyle = '#ef4444';
+      ctx2D.beginPath();
+      ctx2D.arc(gdPt.sx, gdPt.sy, 4.5, 0, Math.PI * 2);
+      ctx2D.fill();
+
+      const momPt = to2DScreen(momPos.x, momPos.y);
+      ctx2D.fillStyle = '#38bdf8';
+      ctx2D.beginPath();
+      ctx2D.arc(momPt.sx, momPt.sy, 4.5, 0, Math.PI * 2);
+      ctx2D.fill();
+
+      // Optimum (0,0)
+      ctx2D.fillStyle = '#22c55e';
+      ctx2D.beginPath();
+      ctx2D.arc(center.sx, center.sy, 4.5, 0, Math.PI * 2);
+      ctx2D.fill();
+    }
+
+    // =========================================================================
+    // 8. Event Listeners & Interactive Controls
+    // =========================================================================
+    function updatePitchLabel(deg) {
+      if (deg <= 3) {
+        valPitch.innerText = `${deg}° (2D 수직 평면도)`;
+        cameraStatusText.innerText = `시점: 위에서 수직으로 내려다본 2D 평면도 (${deg}°)`;
+      } else {
+        valPitch.innerText = `${deg}° (3D 입체)`;
+        cameraStatusText.innerText = `시점: 3D 입체 뷰 (기울기 ${deg}°)`;
+      }
+    }
+
+    // Preset 1: 3D Side/Angled View
+    document.getElementById('btnView3D').onclick = () => {
+      targetYaw = -0.55;
+      targetPitch = 62 * Math.PI / 180;
+      targetZScale = 1.0;
+      isAnimatingPreset = true;
+      guideText.innerHTML = '<strong>3D 입체 뷰:</strong> 골짜기의 높낮이가 입체적으로 보입니다. 위아래(Y축) 벽은 가파르고 좌우(X축) 길은 완만합니다.';
+    };
+
+    // Preset 2: Top-Down Overhead 2D View
+    document.getElementById('btnViewTop').onclick = () => {
+      targetYaw = 0;
+      targetPitch = 0;
+      targetZScale = 1.0;
+      isAnimatingPreset = true;
+      guideText.innerHTML = '<strong>수직 탑뷰 (2D 평면도):</strong> 3D 골짜기를 정중앙 위에서 수직으로 내려다본 모습입니다. 오른쪽 2D 등고선 지도와 100% 일치합니다!';
+    };
+
+    // Preset 3: Flatten 3D Height Toggle
+    document.getElementById('btnFlattenAnim').onclick = () => {
+      isAnimatingPreset = true;
+      if (targetZScale > 0.2) {
+        targetZScale = 0.0;
+        document.getElementById('flattenBtnText').innerText = '3. 3D 높이 복원하기';
+        guideText.innerHTML = '<strong>3D 높이 압축 (0%):</strong> 입체 그릇의 높이를 바닥으로 납작하게 눌렀습니다. 서로 다른 높이의 단면들이 한 평면 위의 동심원(등고선)으로 모입니다.';
+      } else {
+        targetZScale = 1.0;
+        if (camPitch < 0.2) targetPitch = 62 * Math.PI / 180;
+        document.getElementById('flattenBtnText').innerText = '3. 3D 높이 압축하기';
+        guideText.innerHTML = '<strong>3D 높이 복원 (100%):</strong> 평면의 등고선들이 각자의 손실값(Loss = z) 높이만큼 솟아올라 다시 3차원 골짜기가 되었습니다.';
+      }
+    };
+
+    // Sliders
+    sliderSliceZ.oninput = () => {
+      sliceZ = parseFloat(sliderSliceZ.value);
+      updateSliceUI();
+    };
+
+    sliderPitch.oninput = () => {
+      isAnimatingPreset = false;
+      const deg = parseInt(sliderPitch.value, 10);
+      camPitch = deg * Math.PI / 180;
+      if (deg <= 2) camYaw = 0; // Snap to clean horizontal alignment at top-down
+      updatePitchLabel(deg);
+    };
+
+    sliderZScale.oninput = () => {
+      isAnimatingPreset = false;
+      const pct = parseInt(sliderZScale.value, 10);
+      zScale = pct / 100;
+      targetZScale = zScale;
+      valZScale.innerText = `${pct}%`;
+    };
+
+    // Ball Controls
+    document.getElementById('btnToggleBalls').onclick = () => {
+      ballsRunning = !ballsRunning;
+      document.getElementById('ballToggleText').innerText = ballsRunning
+        ? '3D 공 굴리기: 실행 중'
+        : '3D 공 굴리기: 일시정지';
+    };
+
+    document.getElementById('btnRestartBalls').onclick = () => {
+      resetBalls();
+      ballsRunning = true;
+      document.getElementById('ballToggleText').innerText = '3D 공 굴리기: 실행 중';
+    };
+
+    // 3D Canvas Mouse / Touch Orbit Drag
+    canvas3D.addEventListener('mousedown', (e) => {
+      isDragging3D = true;
+      isAnimatingPreset = false;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging3D = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging3D) return;
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+
+      camYaw += dx * 0.008;
+      camPitch = Math.max(0, Math.min(85 * Math.PI / 180, camPitch + dy * 0.008));
+
+      const deg = Math.round(camPitch * 180 / Math.PI);
+      sliderPitch.value = deg;
+      updatePitchLabel(deg);
+    });
+
+    // Touch support for 3D Canvas
+    canvas3D.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging3D = true;
+        isAnimatingPreset = false;
+        lastMouseX = e.touches[0].clientX;
+        lastMouseY = e.touches[0].clientY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    canvas3D.addEventListener('touchmove', (e) => {
+      if (isDragging3D && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - lastMouseX;
+        const dy = e.touches[0].clientY - lastMouseY;
+        lastMouseX = e.touches[0].clientX;
+        lastMouseY = e.touches[0].clientY;
+
+        camYaw += dx * 0.008;
+        camPitch = Math.max(0, Math.min(85 * Math.PI / 180, camPitch + dy * 0.008));
+
+        const deg = Math.round(camPitch * 180 / Math.PI);
+        sliderPitch.value = deg;
+        updatePitchLabel(deg);
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      isDragging3D = false;
+    });
+
+    // Click on 2D Canvas to change starting position of the balls
+    canvas2D.addEventListener('mousedown', (e) => {
+      const rect = canvas2D.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const w = canvas2D.clientWidth;
+      const h = canvas2D.clientHeight;
+      const scaleX = (w * 0.42) / 28.5;
+      const scaleY = (h * 0.40) / 5.2;
+
+      const x = Math.max(-27, Math.min(27, (sx - w / 2) / scaleX));
+      const y = Math.max(-5.0, Math.min(5.0, (h / 2 - sy) / scaleY));
+
+      resetBalls({ x, y });
+      ballsRunning = true;
+      document.getElementById('ballToggleText').innerText = '3D 공 굴리기: 실행 중';
+    });
+
+    // Resize Handling
+    function resizeAllCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      const r3 = canvas3D.parentElement.getBoundingClientRect();
+      canvas3D.width = r3.width * dpr;
+      canvas3D.height = r3.height * dpr;
+      ctx3D.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const r2 = canvas2D.parentElement.getBoundingClientRect();
+      canvas2D.width = r2.width * dpr;
+      canvas2D.height = r2.height * dpr;
+      ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeAllCanvases);
+
+    // Main Animation Loop
+    function animate() {
+      frameTick++;
+      if (frameTick % 2 === 0) {
+        stepBalls();
+      }
+      render3D();
+      render2D();
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      resizeAllCanvases();
+      updateSliceUI();
+      resetBalls();
+      animate();
+    };
+  </script>
+</body>
+</html>

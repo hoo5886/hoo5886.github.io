@@ -96,6 +96,8 @@ flowchart TD
   - **$O(n^2)$ 복잡도**: 문장 길이 $n$의 제곱에 비례하여 메모리와 연산량이 증가합니다 (문맥이 수만~수십만 토큰으로 길어질 때 최적화 기법 필요).
   - **약한 귀납적 편향**: 데이터의 구조적 규칙(순서나 공간성)을 거의 가정하지 않으므로, 스스로 규칙을 학습하기 위해 <strong>방대한 양의 데이터와 사전 학습(Pre-training)</strong>이 요구됩니다.
 
+{{< lab src="/labs/transformer.html" title="트랜스포머 아키텍처 대화형 시각화기" height="860" caption="Attention Is All You Need 논문의 4대 핵심 메커니즘을 탭별로 직접 실험해보세요." >}}
+
 ---
 
 ## 4. 귀납적 편향(Inductive Bias) 스펙트럼과 패러다임의 변화

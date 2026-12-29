@@ -1,0 +1,30 @@
+{{- $src := .Get "src" | default "" -}}
+{{- $title := .Get "title" | default "Interactive Lab" -}}
+{{- $height := .Get "height" | default "820" -}}
+{{- $caption := .Get "caption" | default "" -}}
+{{- if not $src -}}
+  {{- errorf "lab shortcode requires a 'src' parameter (page: %s)" .Page.File.Path -}}
+{{- end -}}
+{{- $href := $src | relURL -}}
+<figure class="lab-embed">
+  <div class="lab-embed-header">
+    <div class="lab-embed-meta">
+      <span class="lab-embed-badge">Interactive</span>
+      <span class="lab-embed-title">{{ $title }}</span>
+    </div>
+    <a class="lab-embed-open" href="{{ $href }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $title }} 새 탭에서 전체화면으로 열기">
+      새 탭에서 열기 ↗
+    </a>
+  </div>
+  <iframe
+    class="lab-embed-frame"
+    src="{{ $href }}"
+    title="{{ $title }}"
+    loading="lazy"
+    referrerpolicy="no-referrer"
+    style="height: {{ $height }}px;"
+  ></iframe>
+  {{- with $caption }}
+  <figcaption class="lab-embed-caption">{{ . }}</figcaption>
+  {{- end }}
+</figure>

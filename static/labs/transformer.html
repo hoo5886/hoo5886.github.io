@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>트랜스포머 아키텍처 대화형 시각화기 | Attention Is All You Need</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <!-- KaTeX for Mathematical Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .arch-block { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+    .arch-block:hover { transform: translateY(-2px); }
+    .arch-block.active-block { box-shadow: 0 0 0 2px #818cf8, 0 10px 25px -5px rgba(99, 102, 241, 0.4); transform: scale(1.02); }
+    .cell-hover { transition: transform 0.12s ease; }
+    .cell-hover:hover { transform: scale(1.12); z-index: 20; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <i data-lucide="network" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-indigo-300 via-cyan-200 to-orange-300 bg-clip-text text-transparent">
+              트랜스포머 아키텍처 대화형 시각화기
+            </h1>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Attention Is All You Need (2017)</span>
+          </div>
+          <p class="text-xs text-slate-400">논문의 4대 핵심 메커니즘(구조·텐서 차원, 스케일드 닷-프로덕트 어텐션, 인과적 마스킹, 포지셔널 인코딩)을 직접 조작해보세요.</p>
+        </div>
+      </div>
+
+      <!-- 4 Main Navigation Tabs -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+        <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>1. 전체 아키텍처 & 텐서 흐름</span>
+        </button>
+        <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>2. 셀프 어텐션 & 스케일링 실험실</span>
+        </button>
+        <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          <span>3. 디코더 마스킹 & 자기회귀 생성</span>
+        </button>
+        <button onclick="switchTab('tab4')" id="btn-tab4" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          <span>4. 포지셔널 인코딩 시각화</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: ARCHITECTURE & TENSOR FLOW          -->
+    <!-- ========================================== -->
+    <section id="view-tab1" class="tab-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left Interactive Architecture Blueprint (7 Cols) -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-800">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i>
+                트랜스포머 인코더-디코더 전체 구조도 (Figure 1)
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">다이어그램의 <strong>각 블록을 클릭</strong>하면 오른쪽 인스펙터에 논문 수식과 텐서 차원 변화가 표시됩니다.</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5 text-cyan-400 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>인코더 ($N=6$)</span>
+              <span class="flex items-center gap-1.5 text-orange-400 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>디코더 ($N=6$)</span>
+            </div>
+          </div>
+
+          <!-- Architecture Diagram Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 relative pt-2">
+            
+            <!-- ENCODER COLUMN -->
+            <div class="flex flex-col justify-end space-y-3">
+              <div class="bg-cyan-950/20 border-2 border-cyan-500/40 rounded-2xl p-4 space-y-2.5 relative shadow-lg">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="bg-cyan-500 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">Encoder Stack ($N=6$)</span>
+                  <span class="text-[11px] font-mono text-cyan-300">출력: 연속 표현 $z$</span>
+                </div>
+
+                <!-- Enc Add & Norm 2 -->
+                <div onclick="inspectBlock('add_norm')" id="blk-add_norm" class="arch-block cursor-pointer p-2 rounded-lg bg-slate-800/90 border border-cyan-500/40 text-center text-xs font-semibold text-cyan-200 hover:bg-cyan-950/60">
+                  Add &amp; LayerNorm (잔차 연결 및 정규화)
+                </div>
+
+                <!-- Enc FFN -->
+                <div onclick="inspectBlock('enc_ffn')" id="blk-enc_ffn" class="arch-block cursor-pointer p-3 rounded-xl bg-cyan-900/40 border border-cyan-400/50 text-center hover:bg-cyan-900/60">
+                  <div class="text-[10px] font-mono text-cyan-300 uppercase">Sub-layer 2</div>
+                  <div class="text-sm font-bold text-white">Position-wise Feed-Forward</div>
+                  <div class="text-[11px] text-cyan-200/80 mt-0.5">$d_{\text{model}}(512) \rightarrow d_{\text{ff}}(2048) \rightarrow 512$</div>
+                </div>
+
+                <div class="flex justify-center text-slate-500"><i data-lucide="arrow-up" class="w-4 h-4"></i></div>
+
+                <!-- Enc Add & Norm 1 -->
+                <div onclick="inspectBlock('add_norm')" class="arch-block cursor-pointer p-2 rounded-lg bg-slate-800/90 border border-cyan-500/40 text-center text-xs font-semibold text-cyan-200 hover:bg-cyan-950/60">
+                  Add &amp; LayerNorm (잔차 연결 및 정규화)
+                </div>
+
+                <!-- Enc MHA -->
+                <div onclick="inspectBlock('enc_mha')" id="blk-enc_mha" class="arch-block active-block cursor-pointer p-3 rounded-xl bg-cyan-900/40 border border-cyan-400/60 text-center hover:bg-cyan-900/60">
+                  <div class="text-[10px] font-mono text-cyan-300 uppercase">Sub-layer 1</div>
+                  <div class="text-sm font-bold text-white">Multi-Head Self-Attention</div>
+                  <div class="text-[11px] text-cyan-200/80 mt-0.5">$h=8$ 헤드 양방향 참조 ($d_k = d_v = 64$)</div>
+                </div>
+
+                <!-- K, V Cross Connector Banner -->
+                <div onclick="inspectBlock('dec_cross_attn')" class="cursor-pointer mt-2 p-2.5 rounded-xl bg-gradient-to-r from-cyan-900/60 to-amber-900/60 border border-amber-400/50 text-center text-xs font-semibold text-amber-200 flex items-center justify-center gap-1.5 hover:brightness-110 transition">
+                  <span>인코더 출력 $z \rightarrow$ 디코더에 <strong>Key(K), Value(V)</strong> 제공</span>
+                  <i data-lucide="arrow-right-circle" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                </div>
+              </div>
+
+              <div class="flex justify-center text-slate-500"><i data-lucide="arrow-up" class="w-4 h-4"></i></div>
+
+              <!-- Positional Encoding Encoder -->
+              <div onclick="inspectBlock('pos_encoding')" id="blk-pos_encoding" class="arch-block cursor-pointer p-3 rounded-xl bg-slate-900 border border-cyan-500/40 text-center hover:bg-slate-800">
+                <div class="text-xs font-bold text-cyan-300 flex items-center justify-center gap-1.5">
+                  <i data-lucide="waves" class="w-4 h-4"></i>
+                  <span>$\oplus$ Positional Encoding (위치 인코딩 합산)</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">순서 정보를 사인/코사인 파형으로 주입</div>
+              </div>
+
+              <!-- Input Embedding -->
+              <div onclick="inspectBlock('input_emb')" id="blk-input_emb" class="arch-block cursor-pointer p-3 rounded-xl bg-cyan-950/40 border border-cyan-600/50 text-center hover:bg-cyan-900/40">
+                <div class="text-sm font-bold text-white">Input Embedding</div>
+                <div class="text-[11px] text-cyan-300 font-mono mt-0.5">기호 시퀀스 $(x_1, \dots, x_n) \rightarrow d_{\text{model}}=512$</div>
+              </div>
+            </div>
+
+            <!-- DECODER COLUMN -->
+            <div class="flex flex-col justify-end space-y-3">
+              <!-- Linear & Softmax -->
+              <div onclick="inspectBlock('linear_softmax')" id="blk-linear_softmax" class="arch-block cursor-pointer p-3 rounded-xl bg-gradient-to-r from-orange-600/30 to-rose-600/30 border-2 border-orange-400/60 text-center hover:bg-orange-900/40 shadow-lg">
+                <div class="text-[10px] font-mono text-orange-300 uppercase">Output Probabilities</div>
+                <div class="text-sm font-bold text-white">Linear &amp; Softmax</div>
+                <div class="text-[11px] text-orange-200 mt-0.5">다음 토큰 예측 확률 분포 $(y_1, \dots, y_m)$</div>
+              </div>
+
+              <div class="flex justify-center text-slate-500"><i data-lucide="arrow-up" class="w-4 h-4"></i></div>
+
+              <div class="bg-orange-950/20 border-2 border-orange-500/40 rounded-2xl p-4 space-y-2.5 relative shadow-lg">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="bg-orange-500 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">Decoder Stack ($N=6$)</span>
+                  <span class="text-[11px] font-mono text-orange-300">자기회귀 생성</span>
+                </div>
+
+                <!-- Dec FFN -->
+                <div onclick="inspectBlock('dec_ffn')" id="blk-dec_ffn" class="arch-block cursor-pointer p-2.5 rounded-xl bg-orange-900/40 border border-orange-400/50 text-center hover:bg-orange-900/60">
+                  <div class="text-[10px] font-mono text-orange-300 uppercase">Sub-layer 3 (+ Add &amp; Norm)</div>
+                  <div class="text-sm font-bold text-white">Position-wise Feed-Forward</div>
+                </div>
+
+                <div class="flex justify-center text-slate-500"><i data-lucide="arrow-up" class="w-4 h-4"></i></div>
+
+                <!-- Dec Encoder-Decoder Cross Attention -->
+                <div onclick="inspectBlock('dec_cross_attn')" id="blk-dec_cross_attn" class="arch-block cursor-pointer p-3 rounded-xl bg-amber-900/40 border-2 border-amber-400/70 text-center hover:bg-amber-900/60">
+                  <div class="text-[10px] font-mono text-amber-300 font-bold uppercase">Sub-layer 2 (+ Add &amp; Norm)</div>
+                  <div class="text-sm font-bold text-white">Encoder-Decoder Attention</div>
+                  <div class="text-[11px] text-amber-200 mt-0.5"><strong>Q</strong>: 디코더 하위층 / <strong>K, V</strong>: 인코더 출력 $z$</div>
+                </div>
+
+                <div class="flex justify-center text-slate-500"><i data-lucide="arrow-up" class="w-4 h-4"></i></div>
+
+                <!-- Dec Masked MHA -->
+                <div onclick="inspectBlock('dec_masked_mha')" id="blk-dec_masked_mha" class="arch-block cursor-pointer p-3 rounded-xl bg-orange-900/40 border border-orange-400/60 text-center hover:bg-orange-900/60">
+                  <div class="text-[10px] font-mono text-orange-300 uppercase">Sub-layer 1 (+ Add &amp; Norm)</div>
+                  <div class="text-sm font-bold text-white">Masked Multi-Head Attention</div>
+                  <div class="text-[11px] text-orange-200/80 mt-0.5">미래 위치 참조 차단 ($-\infty$ 마스킹)</div>
+                </div>
+              </div>
+
+              <div class="flex justify-center text-slate-500"><i data-lucide="arrow-up" class="w-4 h-4"></i></div>
+
+              <!-- Positional Encoding Decoder -->
+              <div onclick="inspectBlock('pos_encoding')" class="arch-block cursor-pointer p-3 rounded-xl bg-slate-900 border border-orange-500/40 text-center hover:bg-slate-800">
+                <div class="text-xs font-bold text-orange-300 flex items-center justify-center gap-1.5">
+                  <i data-lucide="waves" class="w-4 h-4"></i>
+                  <span>$\oplus$ Positional Encoding</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">출력 토큰의 위치 정보 주입</div>
+              </div>
+
+              <!-- Output Embedding -->
+              <div onclick="inspectBlock('output_emb')" id="blk-output_emb" class="arch-block cursor-pointer p-3 rounded-xl bg-orange-950/40 border border-orange-600/50 text-center hover:bg-orange-900/40">
+                <div class="text-sm font-bold text-white">Output Embedding (Shifted Right)</div>
+                <div class="text-[11px] text-orange-300 font-mono mt-0.5">이전에 생성된 토큰들을 우측으로 1칸 이동 입력</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right Inspector & Tensor Shape Panel (5 Cols) -->
+        <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-4">
+              <div>
+                <span id="insp-badge" class="inline-block text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1.5">
+                  인코더 Sub-layer 1
+                </span>
+                <h3 id="insp-title" class="text-lg font-bold text-white">Multi-Head Self-Attention</h3>
+              </div>
+              <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                <i data-lucide="terminal" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <!-- Role Explanation -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">논문에서의 역할</div>
+              <p id="insp-desc" class="text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <!-- Mathematical Formula -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">논문 수식 (Mathematical Formula)</div>
+              <div id="insp-math" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-indigo-300 text-sm overflow-x-auto text-center"></div>
+            </div>
+
+            <!-- Exact Tensor Shape Transformation -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">텐서 차원 변환 (Tensor Shape Flow)</span>
+                <span class="text-[11px] font-mono text-slate-400">$d_{\text{model}}=512, h=8$</span>
+              </div>
+              <div id="insp-tensors" class="space-y-2 font-mono text-xs"></div>
+            </div>
+
+            <!-- Key Paper Insight -->
+            <div class="p-3.5 rounded-xl bg-indigo-950/30 border border-indigo-500/30 text-xs space-y-1">
+              <div class="font-bold text-indigo-300 flex items-center gap-1.5">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                <span>핵심 설계 인사이트 (Vaswani et al., 2017)</span>
+              </div>
+              <p id="insp-note" class="text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: SELF-ATTENTION & SCALING LAB        -->
+    <!-- ========================================== -->
+    <section id="view-tab2" class="tab-section hidden space-y-6">
+      
+      <!-- Top Control Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400"></i>
+              Scaled Dot-Product &amp; Multi-Head Attention 실험실
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              문장의 단어를 클릭하고 8개 헤드($h=1\dots8$)를 전환해보세요. 특히 $\frac{1}{\sqrt{d_k}} = \frac{1}{\sqrt{64}} = \frac{1}{8}$ 스케일링 On/Off에 따른 Softmax 포화 현상을 직접 확인할 수 있습니다.
+            </p>
+          </div>
+
+          <!-- Preset Selector -->
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs text-slate-400 font-medium">논문 예시 문장 선택:</label>
+            <select id="sa-preset" onchange="onChangePreset()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+              <option value="0">논문 Figure 4: The Law will never be perfect but its application should be just</option>
+              <option value="1">대명사 참조: The animal didn't cross the street because it was too tired</option>
+              <option value="2">한국어 예시: 법률 은 완벽할 수 없지만 그것의 적용 은 공정해야 한다</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sentence Input & Scaling Toggle Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-7 space-y-1.5">
+            <label class="text-xs text-slate-400 font-medium">실험할 문장 (단어 단위로 띄어쓰기 수정 가능):</label>
+            <div class="flex gap-2">
+              <input id="sa-custom-input" type="text" value="The Law will never be perfect but its application should be just"
+                class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-indigo-500">
+              <button onclick="updateSelfAttentionLab()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition shrink-0">
+                문장 적용
+              </button>
+            </div>
+          </div>
+
+          <!-- Scaling Factor Interactive Switch -->
+          <div class="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white">$\frac{1}{\sqrt{d_k}}$ 스케일링 ($\div 8$)</span>
+                <span id="scaling-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ON (분산=1, 안정적 기울기)</span>
+              </div>
+              <p id="scaling-subtext" class="text-[11px] text-slate-400 mt-0.5">내적 분산을 $1$로 유지하여 부드러운 어텐션 확률 분포를 만듭니다.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="sa-scaling-toggle" checked onchange="updateSelfAttentionLab()" class="sr-only peer">
+              <div class="w-11 h-6 bg-rose-900/80 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 8 Head Selector Buttons -->
+        <div class="pt-1 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400 mr-1">멀티 헤드 전환 ($h=1\dots8$):</span>
+          <div id="sa-head-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Main Visualization Content: Token Connection SVG + Heatmap + Scaling Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left 5 Cols: Token-to-Token SVG Arcs & Scaling Comparison Bar Chart -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- Token-to-Token SVG Connection View -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="git-branch" class="w-4 h-4 text-cyan-400"></i>
+                  토큰 간 어텐션 연결망 (Query 단어를 클릭하세요)
+                </h3>
+                <p id="sa-head-desc" class="text-xs text-indigo-300 mt-0.5"></p>
+              </div>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 relative flex justify-between items-center min-h-[340px]">
+              <!-- Left Column: Query Tokens -->
+              <div id="sa-svg-queries" class="flex flex-col space-y-1.5 z-10 w-28"></div>
+              
+              <!-- Center SVG Connection Lines -->
+              <svg id="sa-connection-svg" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+
+              <!-- Right Column: Key Tokens -->
+              <div id="sa-svg-keys" class="flex flex-col space-y-1.5 z-10 w-32"></div>
+            </div>
+          </div>
+
+          <!-- Live Scaling Comparison Bar Chart -->
+          <div id="scaling-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400"></i>
+                <span>내적 분산($d_k=64$) 및 Softmax 포화 비교</span>
+              </h3>
+              <span id="selected-query-Badge" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Query: "its"</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              $q, k$의 각 원소가 평균 $0$, 분산 $1$인 독립 확률변수일 때 내적 $q \cdot k$의 분산은 $d_k=64$가 됩니다. 스케일링($\div \sqrt{64}$)을 끄면 값이 크게 벌어져 Softmax가 1개 토큰에만 $99\%$ 이상 몰리고 기울기 소실(Vanishing Gradient)이 발생합니다.
+            </p>
+            <div id="scaling-bars" class="space-y-1.5 pt-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+
+        </div>
+
+        <!-- Right 7 Cols: Interactive Matrix Heatmap -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Self-Attention 가중치 히트맵 ($\text{softmax}(\frac{QK^T}{\sqrt{d_k}})$)</h3>
+                <p class="text-xs text-slate-400">행(Row)은 Query 토큰, 열(Column)은 Key 토큰입니다. 셀을 클릭하면 왼쪽 연결망의 기준 Query가 변경됩니다.</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+                <span>0%</span>
+                <div class="w-20 h-2.5 rounded bg-gradient-to-r from-slate-900 via-indigo-600 to-cyan-300 border border-slate-700"></div>
+                <span>100%</span>
+              </div>
+            </div>
+
+            <!-- Matrix Grid Container -->
+            <div class="overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-center min-h-[390px]">
+              <div id="sa-heatmap-grid" class="grid gap-1"></div>
+            </div>
+          </div>
+
+          <!-- Cell Calculation Inspector Footer -->
+          <div id="sa-cell-inspector" class="mt-4 p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="text-slate-300">
+              히트맵의 셀이나 왼쪽 단어 위에 마우스를 올리면 <strong>원시 내적($q \cdot k$) 점수와 스케일링 후 Softmax 확률</strong>이 표시됩니다.
+            </div>
+            <span class="font-mono text-indigo-400 shrink-0">d_k = 64, √d_k = 8</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: MASKED DECODER & AUTOREGRESSIVE     -->
+    <!-- ========================================== -->
+    <section id="view-tab3" class="tab-section hidden space-y-6">
+      
+      <!-- Decoder Player Header -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30 mb-1.5">
+              Auto-regressive Sequence Generation
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-white">디코더 상삼각 마스킹($-\infty$) &amp; 자기회귀 단계별 생성 플레이어</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              영어 원문 <span class="text-cyan-300 font-mono">"I am a student"</span>를 한국어 <span class="text-orange-300 font-mono">"&lt;bos&gt; 나는 학생 이다 &lt;eos&gt;"</span>로 한 스텝씩 번역하며 마스킹과 교차 어텐션이 작동하는 과정을 확인하세요.
+            </p>
+          </div>
+
+          <!-- Player Controls -->
+          <div class="flex flex-wrap items-center gap-2 bg-slate-950 p-2 rounded-xl border border-slate-800 self-start lg:self-auto">
+            <button onclick="changeDecoderStep(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> 이전 스텝
+            </button>
+            <div id="dec-step-indicator" class="px-3 py-1 text-xs font-mono font-bold text-orange-400 bg-orange-950/40 border border-orange-500/30 rounded-lg">
+              Step 1 / 4
+            </div>
+            <button onclick="changeDecoderStep(1)" class="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-semibold text-white flex items-center gap-1 transition shadow">
+              다음 스텝 <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button onclick="toggleAutoPlayDecoder()" id="btn-dec-autoplay" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1 transition">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> 자동 재생
+            </button>
+            <button onclick="resetDecoderSim()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition" title="처음으로">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step Pipeline Status Visual -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 pt-5 border-t border-slate-800">
+          <!-- Box 1: Encoder Memory (z) -->
+          <div class="bg-slate-950 border border-cyan-500/30 rounded-xl p-3.5">
+            <div class="text-[11px] font-mono text-cyan-400 uppercase font-bold mb-1.5 flex items-center justify-between">
+              <span>1. 인코더 메모리 출력 ($z$)</span>
+              <span>Key(K), Value(V) 제공</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="dec-encoder-tokens"></div>
+            <p class="text-[11px] text-slate-400 mt-2">인코더는 원문 4개 토큰을 병렬로 인코딩하여 고정된 $K, V$ 텐서를 디코더의 모든 생성 스텝에 제공합니다.</p>
+          </div>
+
+          <!-- Box 2: Decoder Shifted-Right Input -->
+          <div class="bg-slate-950 border border-orange-500/30 rounded-xl p-3.5">
+            <div class="text-[11px] font-mono text-orange-400 uppercase font-bold mb-1.5 flex items-center justify-between">
+              <span>2. 디코더 입력 (Shifted Right)</span>
+              <span>Query(Q) 생성</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="dec-input-tokens"></div>
+            <p id="dec-input-explain" class="text-[11px] text-slate-400 mt-2"></p>
+          </div>
+
+          <!-- Box 3: Next Token Prediction -->
+          <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-3.5">
+            <div class="text-[11px] font-mono text-emerald-400 uppercase font-bold mb-1.5 flex items-center justify-between">
+              <span>3. Linear &amp; Softmax 다음 토큰 예측</span>
+              <span>Autoregressive Output</span>
+            </div>
+            <div class="flex items-center gap-2" id="dec-output-prediction"></div>
+            <p class="text-[11px] text-slate-400 mt-2">예측된 토큰은 다음 스텝($t+1$)의 디코더 우측 끝에 추가되어 자기회귀적으로 다음 단어를 예측합니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Attention Matrices Side by Side: Masked Self-Attention vs Encoder-Decoder Cross-Attention -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Left: Sub-layer 1 Masked Self-Attention Matrix -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/30">Decoder Sub-layer 1</span>
+              <h3 class="text-base font-bold text-white mt-1">Masked Multi-Head Self-Attention (인과적 마스크)</h3>
+              <p class="text-xs text-slate-400">Softmax 직전에 상삼각 영역($j > i$)을 $-\infty$로 설정하여 위치 $i$가 오직 $\le i$ 위치만 참조하도록 강제합니다.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center min-h-[260px]">
+            <div id="dec-causal-matrix" class="grid gap-1.5 font-mono text-xs"></div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+            <span><span class="inline-block w-2.5 h-2.5 rounded bg-emerald-500 mr-1.5"></span>참조 허용 구간 ($\le i$, Softmax 확률 합 = $100\%$)</span>
+            <span><span class="inline-block w-2.5 h-2.5 rounded bg-rose-900 border border-rose-600 mr-1.5"></span>미래 마스킹 구간 ($-\infty \rightarrow e^{-\infty}=0\%$)</span>
+          </div>
+        </div>
+
+        <!-- Right: Sub-layer 2 Encoder-Decoder Cross-Attention Matrix -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Decoder Sub-layer 2</span>
+              <h3 class="text-base font-bold text-white mt-1">Encoder-Decoder Cross-Attention (교차 어텐션)</h3>
+              <p class="text-xs text-slate-400">디코더의 Query($Q$)가 인코더의 Key($K$), Value($V$) 전체를 참조하여 번역할 원문 단어를 정렬합니다.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center min-h-[260px]">
+            <div id="dec-cross-matrix" class="grid gap-1.5 font-mono text-xs"></div>
+          </div>
+
+          <div id="dec-cross-explain" class="p-3 rounded-xl bg-amber-950/20 border border-amber-500/30 text-xs text-amber-200"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: POSITIONAL ENCODING EXPLORER        -->
+    <!-- ========================================== -->
+    <section id="view-tab4" class="tab-section hidden space-y-6">
+      
+      <!-- Header & Formula Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-2">
+            <span class="inline-block text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              Section 3.5 Sinusoidal Positional Encoding
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-white">사인/코사인 포지셔널 인코딩 &amp; 기하급수적 파장 시각화</h2>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              순환이나 합성곱 없이 토큰의 순서 정보를 주입하기 위해, 짝수 차원($2i$)에는 $\sin$ 함수를, 홀수 차원($2i+1$)에는 $\cos$ 함수를 사용합니다. 차원 인덱스 $i$가 증가할수록 파장(Wavelength)이 $2\pi$에서 $10000 \cdot 2\pi$까지 기하수열(Geometric Progression)을 이루며 길어집니다.
+            </p>
+          </div>
+          <div class="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-center text-xs text-cyan-300 overflow-x-auto">
+            $$PE_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)$$
+            $$PE_{(pos, 2i+1)} = \cos\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)$$
+          </div>
+        </div>
+
+        <!-- 3 Interactive Sliders: pos, dim (i), and offset (k) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 pt-4 border-t border-slate-800">
+          <!-- Slider 1: Position (pos) -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-300">1. 기준 토큰 위치 ($pos$) 조절:</span>
+              <span id="pe-pos-label" class="font-mono text-cyan-400 font-bold">pos = 4</span>
+            </div>
+            <input type="range" id="pe-pos-slider" min="0" max="24" step="1" value="4" oninput="updatePositionalEncoding()" class="w-full accent-cyan-400 cursor-pointer">
+            <p class="text-[11px] text-slate-500 mt-1">문장 내 토큰의 절대 위치 ($0 \le pos < L$)</p>
+          </div>
+
+          <!-- Slider 2: Dimension Index (i) -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-300">2. 차원 인덱스 ($i$) 및 파장 확인:</span>
+              <span id="pe-dim-label" class="font-mono text-amber-400 font-bold">i = 2 (짝수 2i=4, 홀수 2i+1=5)</span>
+            </div>
+            <input type="range" id="pe-dim-slider" min="0" max="31" step="1" value="2" oninput="updatePositionalEncoding()" class="w-full accent-amber-400 cursor-pointer">
+            <p id="pe-wavelength-info" class="text-[11px] text-amber-300/90 font-mono mt-1">파장 λ = 11.2 · 2π</p>
+          </div>
+
+          <!-- Slider 3: Relative Offset (k) -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-300">3. 상대 거리 오프셋 ($k$, $pos+k$):</span>
+              <span id="pe-offset-label" class="font-mono text-indigo-400 font-bold">k = +3 (pos = 7)</span>
+            </div>
+            <input type="range" id="pe-offset-slider" min="1" max="10" step="1" value="3" oninput="updatePositionalEncoding()" class="w-full accent-indigo-400 cursor-pointer">
+            <p class="text-[11px] text-slate-500 mt-1">$PE_{pos+k}$는 $PE_{pos}$의 선형 변환으로 표현됨</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Heatmap & Waves Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left 7 Cols: 2D Heatmap across Positions and Dimensions -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">포지셔널 인코딩 행렬 히트맵 ($pos \times \text{Dimension}$)</h3>
+              <p class="text-xs text-slate-400">청록색 가로선은 선택된 위치 $pos$, 노란색 세로선은 선택된 차원 쌍 $(2i, 2i+1)$입니다.</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
+              <span>-1</span>
+              <div class="w-16 h-2.5 rounded bg-gradient-to-r from-rose-500 via-slate-900 to-cyan-400 border border-slate-700"></div>
+              <span>+1</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto">
+            <canvas id="pe-heatmap-canvas" width="620" height="340" class="w-full h-[320px] rounded"></canvas>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Wavelength Sinusoid Curve & Vector Comparison -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- Selected Dimension Sinusoid Wave across Positions -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i>
+                선택된 차원 $i$의 위치별 $\sin / \cos$ 파장 곡선
+              </h3>
+              <span id="pe-exact-values" class="text-[11px] font-mono text-cyan-300"></span>
+            </div>
+            <p class="text-xs text-slate-400">
+              차원 슬라이더($i$)를 오른쪽으로 움직일수록 주파수가 낮아지고 파장이 기하급수적으로 길어지는 것을 확인하세요.
+            </p>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+              <canvas id="pe-dim-wave-canvas" width="420" height="150" class="w-full h-[140px]"></canvas>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-mono px-2">
+              <span class="text-amber-400">― 짝수 차원 $\sin(pos / 10000^{2i/d})$</span>
+              <span class="text-emerald-400">--- 홀수 차원 $\cos(pos / 10000^{2i/d})$</span>
+            </div>
+          </div>
+
+          <!-- Selected Pos vs Pos+k Encoding Vector Comparison -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="compass" class="w-4 h-4 text-cyan-400"></i>
+              두 위치($pos$ vs $pos+k$)의 전체 차원 벡터 비교
+            </h3>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+              <canvas id="pe-wave-canvas" width="420" height="140" class="w-full h-[130px]"></canvas>
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono px-2">
+              <span class="text-cyan-400">― $PE_{pos}$ 벡터</span>
+              <span class="text-indigo-400">--- $PE_{pos+k}$ 벡터</span>
+              <span id="pe-dot-similarity" class="text-emerald-400 font-bold">코사인 유사도: 0.84</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Application Script -->
+  <script>
+    // Helper function to safely render KaTeX inside dynamic DOM elements
+    function renderMathSafe(el) {
+      if (window.renderMathInElement && el) {
+        renderMathInElement(el, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // =====================================================
+    // TAB 1: ARCHITECTURE INSPECTOR DATA & LOGIC
+    // =====================================================
+    const ARCH_BLOCKS = {
+      input_emb: {
+        badge: '인코더 입력층 (Section 3.4)',
+        title: 'Input Embedding (입력 토큰 임베딩)',
+        desc: '입력 문장의 각 기호(토큰) $(x_1, \\dots, x_n)$을 학습된 임베딩 행렬을 통해 $d_{\\text{model}}=512$ 차원의 연속적인 벡터로 변환합니다. 임베딩 레이어에서는 가중치에 $\\sqrt{d_{\\text{model}}} = \\sqrt{512}$를 곱해 스케일을 조정합니다.',
+        math: '$$\\text{Embed}(x_i) = E[x_i] \\cdot \\sqrt{d_{\\text{model}}} \\in \\mathbb{R}^{512}$$',
+        tensors: [
+          { step: '입력 토큰 시퀀스', shape: '[Batch, Seq_Len]', color: 'text-slate-300' },
+          { step: '공유 임베딩 가중치 행렬', shape: '[Vocab=37000, d_model=512]', color: 'text-cyan-400' },
+          { step: '임베딩 출력 텐서', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '인코더 입력 임베딩, 디코더 출력 임베딩, 그리고 최종 Softmax 이전의 Linear 변환 행렬까지 세 곳에서 동일한 가중치 행렬을 공유(Weight Sharing)하여 파라미터 수를 절감합니다.'
+      },
+      pos_encoding: {
+        badge: '위치 정보 주입 (Section 3.5)',
+        title: 'Sinusoidal Positional Encoding (포지셔널 인코딩)',
+        desc: '트랜스포머는 재귀(RNN)나 합성곱(CNN)을 전혀 사용하지 않으므로 시퀀스의 순서 정보를 주입해야 합니다. 임베딩과 동일한 차원($d_{\\text{model}}=512$)을 갖는 사인 및 코사인 함수값을 토큰 임베딩에 직접 더해줍니다.',
+        math: '$$PE_{(pos,2i)} = \\sin\\left(\\frac{pos}{10000^{2i/d_{\\text{model}}}}\\right), \\quad PE_{(pos,2i+1)} = \\cos\\left(\\frac{pos}{10000^{2i/d_{\\text{model}}}}\\right)$$',
+        tensors: [
+          { step: '토큰 임베딩 텐서 X', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-cyan-300' },
+          { step: '위치 인코딩 행렬 PE', shape: '[1, Seq_Len, d_model=512]', color: 'text-indigo-300' },
+          { step: '원소별 합산 출력 (X + PE)', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '고정된 오프셋 $k$에 대해 $PE_{pos+k}$를 $PE_{pos}$의 선형 함수로 표현할 수 있어 모델이 상대적 위치에 따라 어텐션을 주는 법을 쉽게 학습합니다.'
+      },
+      enc_mha: {
+        badge: '인코더 Sub-layer 1 (Section 3.2.2)',
+        title: 'Multi-Head Self-Attention (멀티 헤드 셀프 어텐션)',
+        desc: '인코더의 셀프 어텐션에서는 Query, Key, Value가 모두 이전 인코더 레이어의 출력에서 나옵니다. 단일 어텐션 대신 $h=8$개의 서로 다른 학습된 선형 투영으로 $d_k = d_v = 64$ 차원으로 분할하여 병렬 연산한 뒤 결합(Concat)합니다.',
+        math: '$$\\text{MultiHead}(Q,K,V) = \\text{Concat}(\\text{head}_1, \\dots, \\text{head}_8)W^O, \\quad \\text{head}_i = \\text{softmax}\\left(\\frac{QW_i^Q (KW_i^K)^T}{\\sqrt{64}}\\right)VW_i^V$$',
+        tensors: [
+          { step: '입력 텐서 X (Q, K, V 동일 출처)', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-slate-300' },
+          { step: '8개 헤드로 선형 투영 및 분할', shape: '[Batch, h=8, Seq_Len, d_k=64]', color: 'text-cyan-400' },
+          { step: 'Scaled Dot-Product 가중치', shape: '[Batch, h=8, Seq_Len, Seq_Len]', color: 'text-indigo-400' },
+          { step: 'Concat 및 W^O 최종 투영', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '모든 위치를 $O(1)$번의 상수 연산으로 직접 연결하므로, RNN($O(n)$)에 비해 장거리 의존성(Long-range dependency)을 훨씬 쉽게 학습하고 완벽한 병렬화가 가능합니다.'
+      },
+      add_norm: {
+        badge: '잔차 연결 및 정규화 (Section 3.1)',
+        title: 'Residual Connection & LayerNorm (Add & Norm)',
+        desc: '각 서브 레이어 주위에 잔차 연결(Residual Connection)을 적용하고 이어서 레이어 정규화(Layer Normalization)를 수행합니다. 모든 서브 레이어와 임베딩이 $d_{\\text{model}}=512$를 출력하므로 덧셈이 가능합니다.',
+        math: '$$\\text{Output} = \\text{LayerNorm}(x + \\text{Sublayer}(x))$$',
+        tensors: [
+          { step: '서브레이어 입력 x', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-slate-300' },
+          { step: '서브레이어 출력 Sublayer(x)', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-cyan-400' },
+          { step: 'Add & LayerNorm 출력', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '훈련 시에는 서브 레이어의 출력에 Dropout($P_{\\text{drop}}=0.1$)을 먼저 적용한 뒤 입력 $x$와 더하고 정규화를 수행합니다.'
+      },
+      enc_ffn: {
+        badge: '인코더 Sub-layer 2 (Section 3.3)',
+        title: 'Position-wise Feed-Forward Networks (위치별 FFN)',
+        desc: '각 위치(Position)마다 개별적이고 동일하게(identically) 적용되는 완전 연결 피드 포워드 네트워크입니다. 내부 차원을 $d_{\\text{ff}}=2048$로 확장하고 ReLU 활성화 함수를 거친 뒤 다시 $d_{\\text{model}}=512$로 투영합니다.',
+        math: '$$\\text{FFN}(x) = \\max(0, xW_1 + b_1)W_2 + b_2$$',
+        tensors: [
+          { step: 'FFN 입력 텐서', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-slate-300' },
+          { step: 'W_1 선형 변환 + ReLU 확장', shape: '[Batch, Seq_Len, d_ff=2048]', color: 'text-cyan-400' },
+          { step: 'W_2 선형 변환 복원', shape: '[Batch, Seq_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '커널 크기 1인 합성곱(1x1 Convolution)을 두 번 수행하는 것과 수학적으로 동일합니다.'
+      },
+      output_emb: {
+        badge: '디코더 입력층 (Section 3.1)',
+        title: 'Output Embedding (Shifted Right, 우측 이동 출력 임베딩)',
+        desc: '디코더는 이전에 생성된 기호들을 추가 입력으로 받아 다음 기호를 생성하는 자기회귀(Auto-regressive) 모델입니다. 위치 $i$의 예측이 $i$보다 작은 위치의 알려진 출력에만 의존하도록 출력 임베딩을 한 위치만큼 오른쪽으로 오프셋(Shifted Right)합니다.',
+        math: '$$y_{\\text{shifted}} = (\\text{<bos>}, y_1, y_2, \\dots, y_{m-1}) \\rightarrow \\mathbb{R}^{m \\times 512}$$',
+        tensors: [
+          { step: '우측 시프트된 타겟 시퀀스', shape: '[Batch, Target_Len]', color: 'text-orange-300' },
+          { step: '출력 임베딩 + 위치 인코딩', shape: '[Batch, Target_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '우측 시프트와 Masked Self-Attention의 조합 덕분에 훈련 시에는 모든 타겟 타임스텝을 단 한 번의 행렬 연산으로 병렬 학습할 수 있습니다.'
+      },
+      dec_masked_mha: {
+        badge: '디코더 Sub-layer 1 (Section 3.2.3)',
+        title: 'Masked Multi-Head Self-Attention (마스크드 셀프 어텐션)',
+        desc: '디코더에서 미래 위치로의 정보 흐름(leftward information flow)을 막아 자기회귀 속성을 보존합니다. Scaled Dot-Product Attention 내부에서 허용되지 않는 미래 연결($j > i$)에 해당하는 Softmax 입력값을 $-\\infty$로 마스킹합니다.',
+        math: '$$\\text{MaskedAttn}(Q,K,V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}} + M\\right)V, \\quad M_{ij} = \\begin{cases} 0 & (i \\ge j) \\\\ -\\infty & (i < j) \\end{cases}$$',
+        tensors: [
+          { step: '디코더 Q, K, V 헤드 분할', shape: '[Batch, h=8, Target_Len, d_k=64]', color: 'text-orange-300' },
+          { step: '상삼각 마스크 합산 (QK^T/8 + M)', shape: '[Batch, h=8, Target_Len, Target_Len]', color: 'text-rose-400' },
+          { step: 'Concat 및 W^O 투영 출력', shape: '[Batch, Target_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '탭 3(디코더 마스킹 & 자기회귀 생성)을 클릭하시면 상삼각 $-\\infty$ 마스크가 작동하는 모습을 스텝별로 직접 재생해보실 수 있습니다.'
+      },
+      dec_cross_attn: {
+        badge: '디코더 Sub-layer 2 (Section 3.2.3)',
+        title: 'Encoder-Decoder Attention (인코더-디코더 교차 어텐션)',
+        desc: '인코더와 디코더를 연결하는 핵심 브릿지입니다. <strong>Query(Q)</strong>는 이전 디코더 레이어(Masked Attention)에서 가져오고, 메모리 <strong>Key(K)와 Value(V)</strong>는 인코더 스택의 최종 출력 $z$에서 가져옵니다.',
+        math: '$$\\text{CrossAttn}(Q_{\\text{dec}}, K_{\\text{enc}}, V_{\\text{enc}}) = \\text{softmax}\\left(\\frac{Q_{\\text{dec}} K_{\\text{enc}}^T}{\\sqrt{64}}\\right) V_{\\text{enc}}$$',
+        tensors: [
+          { step: '디코더 Query (Q_dec)', shape: '[Batch, h=8, Target_Len, d_k=64]', color: 'text-orange-300' },
+          { step: '인코더 Key, Value (K_enc, V_enc)', shape: '[Batch, h=8, Source_Len, d_k=64]', color: 'text-cyan-300' },
+          { step: '교차 어텐션 가중치 (Target × Source)', shape: '[Batch, h=8, Target_Len, Source_Len]', color: 'text-amber-300' },
+          { step: '헤드 결합 및 투영 출력', shape: '[Batch, Target_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '이 레이어를 통해 디코더의 모든 위치는 입력 시퀀스(Source)의 모든 위치를 참조하여 번역에 필요한 문맥을 가져옵니다.'
+      },
+      dec_ffn: {
+        badge: '디코더 Sub-layer 3 (Section 3.3)',
+        title: 'Decoder Position-wise Feed-Forward Network',
+        desc: '교차 어텐션을 거친 디코더 표현을 위치별로 독립적인 2층 완전 연결 네트워크($512 \\rightarrow 2048 \\rightarrow 512$)에 통과시켜 비선형 특징을 추출합니다.',
+        math: '$$\\text{FFN}(x) = \\max(0, xW_1 + b_1)W_2 + b_2$$',
+        tensors: [
+          { step: '입력 텐서', shape: '[Batch, Target_Len, d_model=512]', color: 'text-slate-300' },
+          { step: '은닉층 차원 확장 (d_ff=2048)', shape: '[Batch, Target_Len, d_ff=2048]', color: 'text-orange-300' },
+          { step: '디코더 레이어 최종 출력', shape: '[Batch, Target_Len, d_model=512]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '$N=6$개의 디코더 스택을 모두 통과한 텐서는 최종 예측을 위해 Linear & Softmax 층으로 이동합니다.'
+      },
+      linear_softmax: {
+        badge: '최종 출력층 (Section 3.4)',
+        title: 'Linear & Softmax (다음 토큰 확률 분포 예측)',
+        desc: '디코더 스택의 최종 출력 벡터를 학습된 선형 변환(Linear)을 통해 어휘 사전(Vocabulary) 크기의 로짓으로 변환한 후, Softmax 함수를 적용하여 다음 토큰의 예측 확률 분포를 산출합니다.',
+        math: '$$P(y_t \\mid y_{<t}, x) = \\text{softmax}(h_t W_{\\text{vocab}}) \\in \\mathbb{R}^{\\text{Vocab}}$$',
+        tensors: [
+          { step: '디코더 최종 출력 은닉 상태', shape: '[Batch, Target_Len, d_model=512]', color: 'text-slate-300' },
+          { step: 'Linear 투영 (로짓 점수)', shape: '[Batch, Target_Len, Vocab=37000]', color: 'text-orange-300' },
+          { step: 'Softmax 다음 단어 확률 분포', shape: '[Batch, Target_Len, Vocab=37000]', color: 'text-emerald-400 font-bold' }
+        ],
+        note: '가장 높은 확률을 가진 토큰이 선택되며, 생성된 토큰은 다음 타임스텝의 디코더 입력으로 다시 들어가게 됩니다.'
+      }
+    };
+
+    function inspectBlock(blockKey) {
+      const data = ARCH_BLOCKS[blockKey];
+      if (!data) return;
+
+      document.querySelectorAll('.arch-block').forEach(el => el.classList.remove('active-block'));
+      const targetEl = document.getElementById(`blk-${blockKey}`);
+      if (targetEl) targetEl.classList.add('active-block');
+
+      document.getElementById('insp-badge').textContent = data.badge;
+      document.getElementById('insp-title').textContent = data.title;
+      document.getElementById('insp-desc').innerHTML = data.desc;
+      document.getElementById('insp-note').innerHTML = data.note;
+
+      const mathContainer = document.getElementById('insp-math');
+      mathContainer.innerHTML = data.math;
+      renderMathSafe(mathContainer);
+      renderMathSafe(document.getElementById('insp-desc'));
+      renderMathSafe(document.getElementById('insp-note'));
+
+      const tensorContainer = document.getElementById('insp-tensors');
+      tensorContainer.innerHTML = data.tensors.map((t, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-slate-400 text-[11px]">${idx + 1}. ${t.step}</span>
+          <span class="${t.color} text-xs bg-slate-900 px-2 py-0.5 rounded border border-slate-800">${t.shape}</span>
+        </div>
+      `).join('');
+    }
+
+    // =====================================================
+    // TAB 2: SELF-ATTENTION & SCALING LAB LOGIC
+    // =====================================================
+    const HEAD_PROFILES = [
+      { id: 0, name: 'Head 1: 인접 위치 참조', desc: 'Head 1: 각 단어가 바로 앞이나 뒤에 인접한 단어(Local context)에 주의를 기울입니다.' },
+      { id: 1, name: 'Head 2: 자기 자신 보존', desc: 'Head 2: 대각선(Identity) 방향으로 자기 자신의 원래 토큰 의미를 유지합니다.' },
+      { id: 2, name: 'Head 3: 동사-보어/목적어 구문', desc: 'Head 3: 서술어(be, cross, 완벽할)와 보어/목적어(perfect, just, street)를 연결합니다.' },
+      { id: 3, name: 'Head 4: 수식어-명사 결합', desc: 'Head 4: 관사/소유격(The, its, too)이 수식하는 대상(Law, application, tired)을 바라봅니다.' },
+      { id: 4, name: 'Head 5: 대명사 선행사 해결 (논문 Fig.4)', desc: 'Head 5 (논문 Figure 4 핵심): 대명사("its", "it", "그것의")가 가리키는 선행사("The Law", "animal", "법률")에 매우 날카롭게 집중합니다.' },
+      { id: 5, name: 'Head 6: 대명사 보조 헤드 (논문 Fig.4)', desc: 'Head 6: Head 5와 함께 대명사("its", "it")의 문맥적 선행사 명사에 주의를 배분합니다.' },
+      { id: 6, name: 'Head 7: 접속사 및 절 경계', desc: 'Head 7: "but", "because", "없지만" 등 문장의 두 절을 이어주는 접속사를 중심으로 문맥을 파악합니다.' },
+      { id: 7, name: 'Head 8: 문장 글로벌 요약', desc: 'Head 8: 문장 내 주요 단어들에 고르게 주의를 분산하여 문장 전체의 평균 표현을 수집합니다.' }
+    ];
+
+    let saTokens = [];
+    let saCurrentHead = 4; // Default to Head 5 (Paper Figure 4 Anaphora Resolution)
+    let saSelectedQueryIdx = 7; // Default to 'its'
+    let saLastProbs = [];
+    let saLastLogits = [];
+
+    function initHeadButtons() {
+      const list = document.getElementById('sa-head-list');
+      list.innerHTML = HEAD_PROFILES.map((h, idx) => `
+        <button onclick="selectAttentionHead(${idx})" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition ${
+          idx === saCurrentHead
+            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20 border border-indigo-400'
+            : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+        }">
+          ${h.name}
+        </button>
+      `).join('');
+    }
+
+    function selectAttentionHead(idx) {
+      saCurrentHead = idx;
+      initHeadButtons();
+      updateSelfAttentionLab();
+    }
+
+    function onChangePreset() {
+      const presets = [
+        "The Law will never be perfect but its application should be just",
+        "The animal didn't cross the street because it was too tired",
+        "법률 은 완벽할 수 없지만 그것의 적용 은 공정해야 한다"
+      ];
+      const val = parseInt(document.getElementById('sa-preset').value);
+      document.getElementById('sa-custom-input').value = presets[val];
+      if (val === 0) saSelectedQueryIdx = 7;
+      else if (val === 1) saSelectedQueryIdx = 7;
+      else saSelectedQueryIdx = 5;
+      updateSelfAttentionLab();
+    }
+
+    function computeSyntheticLogits(tokens, headIdx) {
+      const n = tokens.length;
+      const matrix = Array.from({ length: n }, () => Array(n).fill(0));
+
+      for (let i = 0; i < n; i++) {
+        const qi = tokens[i].toLowerCase();
+        for (let j = 0; j < n; j++) {
+          const kj = tokens[j].toLowerCase();
+          const dist = Math.abs(i - j);
+          let scaledLogit = 0.2;
+
+          if (headIdx === 4 || headIdx === 5) {
+            if (qi === 'its' || qi === 'it' || qi === '그것의') {
+              if (kj === 'law' || kj === 'animal' || kj === '법률') scaledLogit = headIdx === 4 ? 3.4 : 2.9;
+              else if (kj === 'the' && j === 0) scaledLogit = headIdx === 4 ? 2.6 : 2.2;
+              else if (i === j) scaledLogit = 0.9;
+              else scaledLogit = 0.1;
+            } else if (i === j) {
+              scaledLogit = 2.1;
+            } else if (dist === 1) {
+              scaledLogit = 1.3;
+            } else {
+              scaledLogit = 0.3 + 0.3 * Math.cos(i + j);
+            }
+          } else if (headIdx === 0) {
+            scaledLogit = dist === 1 ? 2.8 : (dist === 0 ? 1.2 : 0.15);
+          } else if (headIdx === 1) {
+            scaledLogit = i === j ? 3.1 : 0.25;
+          } else if (headIdx === 2) {
+            if (['be', 'cross', 'was', '완벽할', '공정해야'].includes(qi) && dist <= 2 && j >= i) scaledLogit = 2.7;
+            else if (i === j) scaledLogit = 1.6;
+            else scaledLogit = 0.4;
+          } else if (headIdx === 3) {
+            if (j === i + 1) scaledLogit = 2.6;
+            else if (i === j) scaledLogit = 1.4;
+            else scaledLogit = 0.3;
+          } else if (headIdx === 6) {
+            if (['but', 'because', '없지만'].includes(kj)) scaledLogit = 2.5;
+            else if (i === j) scaledLogit = 1.5;
+            else scaledLogit = 0.4;
+          } else {
+            scaledLogit = 1.2 + 0.6 * Math.sin(i * 0.7 + j * 1.3);
+          }
+
+          matrix[i][j] = scaledLogit;
+        }
+      }
+      return matrix;
+    }
+
+    function updateSelfAttentionLab() {
+      const rawText = document.getElementById('sa-custom-input').value.trim();
+      saTokens = rawText.split(/\s+/).filter(Boolean).slice(0, 14);
+      if (saTokens.length === 0) saTokens = ['Attention', 'Is', 'All', 'You', 'Need'];
+      if (saSelectedQueryIdx >= saTokens.length) saSelectedQueryIdx = saTokens.length - 1;
+
+      const scalingOn = document.getElementById('sa-scaling-toggle').checked;
+      const sqrtDk = 8.0; // sqrt(64) = 8
+
+      const badge = document.getElementById('scaling-badge');
+      const subtext = document.getElementById('scaling-subtext');
+      if (scalingOn) {
+        badge.textContent = 'ON (÷ √64 = 8 적용)';
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        subtext.textContent = '내적 분산을 1로 정규화하여 연관된 여러 토큰("The", "Law")에 어텐션이 안정적으로 배분됩니다.';
+      } else {
+        badge.textContent = 'OFF (분산=64, Softmax 포화!)';
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse';
+        subtext.textContent = '스케일링을 끄면 내적값이 8배 커져 Softmax가 1개 단어에만 99.8% 몰리고 기울기가 소실됩니다!';
+      }
+
+      document.getElementById('sa-head-desc').textContent = HEAD_PROFILES[saCurrentHead].desc;
+
+      const baseScaledMatrix = computeSyntheticLogits(saTokens, saCurrentHead);
+      const n = saTokens.length;
+      saLastLogits = [];
+      saLastProbs = [];
+
+      for (let i = 0; i < n; i++) {
+        const rowLogits = baseScaledMatrix[i].map(v => scalingOn ? v : v * sqrtDk);
+        saLastLogits.push(rowLogits);
+
+        const maxL = Math.max(...rowLogits);
+        const exps = rowLogits.map(l => Math.exp(l - maxL));
+        const sumExp = exps.reduce((a, b) => a + b, 0);
+        saLastProbs.push(exps.map(e => e / sumExp));
+      }
+
+      renderSAHeatmap(scalingOn);
+      renderSASvgColumns();
+      renderScalingBars(scalingOn);
+    }
+
+    function renderSAHeatmap(scalingOn) {
+      const grid = document.getElementById('sa-heatmap-grid');
+      const n = saTokens.length;
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = `72px repeat(${n}, minmax(38px, 1fr))`;
+
+      const corner = document.createElement('div');
+      corner.className = 'text-[10px] font-mono text-slate-500 flex items-center justify-end pr-2';
+      corner.textContent = 'Q \\ K';
+      grid.appendChild(corner);
+
+      saTokens.forEach(tok => {
+        const th = document.createElement('div');
+        th.className = 'text-[11px] font-mono text-cyan-300 font-semibold text-center truncate px-0.5 py-1';
+        th.textContent = tok;
+        th.title = tok;
+        grid.appendChild(th);
+      });
+
+      for (let i = 0; i < n; i++) {
+        const rowLabel = document.createElement('button');
+        rowLabel.className = `text-[11px] font-mono text-right pr-2 py-1 truncate rounded transition ${
+          i === saSelectedQueryIdx ? 'text-indigo-300 font-bold bg-indigo-950/60' : 'text-slate-400 hover:text-white'
+        }`;
+        rowLabel.textContent = saTokens[i];
+        rowLabel.onclick = () => {
+          saSelectedQueryIdx = i;
+          updateSelfAttentionLab();
+        };
+        grid.appendChild(rowLabel);
+
+        for (let j = 0; j < n; j++) {
+          const p = saLastProbs[i][j];
+          const logit = saLastLogits[i][j];
+          const rawDot = scalingOn ? logit * 8 : logit;
+
+          const cell = document.createElement('div');
+          cell.className = `cell-hover h-9 rounded flex items-center justify-center text-[10px] font-mono cursor-pointer border ${
+            i === saSelectedQueryIdx ? 'border-indigo-400/50' : 'border-slate-800/80'
+          }`;
+
+          if (p < 0.04) {
+            cell.style.backgroundColor = '#0f172a';
+            cell.classList.add('text-slate-600');
+          } else if (p < 0.20) {
+            cell.style.backgroundColor = '#1e1b4b';
+            cell.classList.add('text-indigo-300');
+          } else if (p < 0.50) {
+            cell.style.backgroundColor = '#4338ca';
+            cell.classList.add('text-white', 'font-semibold');
+          } else if (p < 0.80) {
+            cell.style.backgroundColor = '#0891b2';
+            cell.classList.add('text-white', 'font-bold');
+          } else {
+            cell.style.backgroundColor = '#22d3ee';
+            cell.classList.add('text-slate-950', 'font-extrabold');
+          }
+
+          cell.textContent = `${Math.round(p * 100)}%`;
+
+          cell.onmouseenter = () => {
+            const inspectorEl = document.getElementById('sa-cell-inspector');
+            inspectorEl.innerHTML = `
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="font-mono text-indigo-300 font-bold">Query: "${saTokens[i]}"</span>
+                <span>→</span>
+                <span class="font-mono text-cyan-300 font-bold">Key: "${saTokens[j]}"</span>
+                <span class="text-slate-400">| 원시 내적($q\\cdot k$): <strong class="text-white font-mono">${rawDot.toFixed(1)}</strong></span>
+                <span class="text-slate-400">| ${scalingOn ? '스케일링 후($\\div 8$)' : '스케일링 미적용'}: <strong class="text-amber-300 font-mono">${logit.toFixed(2)}</strong></span>
+              </div>
+              <div class="font-mono text-xs text-emerald-400 font-bold">Softmax 가중치 = ${(p * 100).toFixed(2)}%</div>
+            `;
+            renderMathSafe(inspectorEl);
+          };
+
+          cell.onclick = () => {
+            saSelectedQueryIdx = i;
+            updateSelfAttentionLab();
+          };
+
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderSASvgColumns() {
+      const qContainer = document.getElementById('sa-svg-queries');
+      const kContainer = document.getElementById('sa-svg-keys');
+      const probs = saLastProbs[saSelectedQueryIdx] || [];
+
+      qContainer.innerHTML = `<div class="text-[10px] font-mono text-indigo-400 font-bold uppercase mb-1">Query (클릭)</div>` +
+        saTokens.map((tok, idx) => `
+          <button id="sa-q-node-${idx}" onclick="saSelectedQueryIdx=${idx}; updateSelfAttentionLab();"
+            class="px-2.5 py-1 rounded-lg text-xs font-mono text-left truncate transition border ${
+              idx === saSelectedQueryIdx
+                ? 'bg-indigo-600 text-white font-bold border-indigo-400 shadow'
+                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+            }">
+            ${tok}
+          </button>
+        `).join('');
+
+      kContainer.innerHTML = `<div class="text-[10px] font-mono text-cyan-400 font-bold uppercase mb-1 text-right">Key 참조율</div>` +
+        saTokens.map((tok, idx) => {
+          const p = probs[idx] || 0;
+          return `
+            <div id="sa-k-node-${idx}" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-900 border border-slate-800 flex items-center justify-between gap-1">
+              <span class="truncate text-slate-200">${tok}</span>
+              <span class="text-[10px] font-bold ${p > 0.2 ? 'text-cyan-300' : 'text-slate-500'}">${(p * 100).toFixed(0)}%</span>
+            </div>
+          `;
+        }).join('');
+
+      requestAnimationFrame(drawSAConnectionLines);
+    }
+
+    function drawSAConnectionLines() {
+      const svg = document.getElementById('sa-connection-svg');
+      if (!svg) return;
+      const parentRect = svg.parentElement.getBoundingClientRect();
+      if (parentRect.width === 0) return;
+
+      svg.innerHTML = '';
+      const qEl = document.getElementById(`sa-q-node-${saSelectedQueryIdx}`);
+      if (!qEl) return;
+
+      const qRect = qEl.getBoundingClientRect();
+      const x1 = qRect.right - parentRect.left;
+      const y1 = qRect.top + qRect.height / 2 - parentRect.top;
+      const probs = saLastProbs[saSelectedQueryIdx] || [];
+
+      saTokens.forEach((_, j) => {
+        const kEl = document.getElementById(`sa-k-node-${j}`);
+        if (!kEl) return;
+        const p = probs[j] || 0;
+        if (p < 0.015) return;
+
+        const kRect = kEl.getBoundingClientRect();
+        const x2 = kRect.left - parentRect.left;
+        const y2 = kRect.top + kRect.height / 2 - parentRect.top;
+        const midX = (x1 + x2) / 2;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', p > 0.35 ? '#22d3ee' : '#818cf8');
+        path.setAttribute('stroke-width', Math.max(1.2, p * 10).toFixed(1));
+        path.setAttribute('stroke-opacity', Math.min(0.95, Math.max(0.2, p * 1.4)).toFixed(2));
+        svg.appendChild(path);
+      });
+    }
+
+    function renderScalingBars(scalingOn) {
+      const qTok = saTokens[saSelectedQueryIdx] || '';
+      document.getElementById('selected-query-Badge').textContent = `Query: "${qTok}"`;
+      const container = document.getElementById('scaling-bars');
+      const probs = saLastProbs[saSelectedQueryIdx] || [];
+      const logits = saLastLogits[saSelectedQueryIdx] || [];
+
+      container.innerHTML = saTokens.map((tok, j) => {
+        const pct = (probs[j] * 100).toFixed(1);
+        const lVal = logits[j].toFixed(1);
+        return `
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-[11px] font-mono">
+              <span class="text-slate-300">${tok} <span class="text-slate-500">(Softmax 입력: ${lVal})</span></span>
+              <span class="${probs[j] > 0.5 ? 'text-amber-300 font-bold' : 'text-cyan-300'}">${pct}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div class="h-full transition-all duration-300 ${scalingOn ? 'bg-gradient-to-r from-indigo-500 to-cyan-400' : 'bg-rose-500'}" style="width: ${Math.max(1, probs[j] * 100)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================
+    // TAB 3: MASKED DECODER & AUTOREGRESSIVE SIMULATOR
+    // =====================================================
+    const DEC_SOURCE_TOKENS = ['I', 'am', 'a', 'student'];
+    const DEC_STEPS = [
+      {
+        step: 1,
+        inputs: ['<bos>'],
+        predicted: '나는',
+        prob: '94.2%',
+        explain: 'Step 1: 디코더에 시작 기호 <bos>만 입력됩니다. 위치 1은 자기 자신(<bos>)만 참조한 뒤, 인코더의 "I"에 집중하여 첫 단어 "나는"을 생성합니다.',
+        causalProbs: [
+          [1.00]
+        ],
+        crossProbs: [
+          [0.82, 0.10, 0.04, 0.04]
+        ],
+        crossNote: '인코더-디코더 어텐션: 현재 마지막 위치 "<bos>"의 Query가 원문 영어 단어 "I"(82%)에 집중하여 한국어 주어 "나는"을 생성합니다.'
+      },
+      {
+        step: 2,
+        inputs: ['<bos>', '나는'],
+        predicted: '학생',
+        prob: '91.8%',
+        explain: 'Step 2: 이전에 생성된 "나는"이 오른쪽에 추가되어 [<bos>, 나는]이 입력됩니다. 한국어 어순(SOV)에 맞춰 보어인 "student"를 먼저 참조합니다.',
+        causalProbs: [
+          [1.00, null],
+          [0.28, 0.72]
+        ],
+        crossProbs: [
+          [0.82, 0.10, 0.04, 0.04],
+          [0.06, 0.08, 0.24, 0.62]
+        ],
+        crossNote: '인코더-디코더 어텐션: "나는" 위치의 Query가 인코더의 "student"(62%)와 "a"(24%)를 참조하여 다음 단어 "학생"을 예측합니다.'
+      },
+      {
+        step: 3,
+        inputs: ['<bos>', '나는', '학생'],
+        predicted: '이다',
+        prob: '96.5%',
+        explain: 'Step 3: [<bos>, 나는, 학생]이 입력됩니다. 상삼각 영역은 모두 -∞로 마스킹되어 과거 토큰들만 참조하며, 영어 동사 "am"을 찾아 서술어 "이다"를 생성합니다.',
+        causalProbs: [
+          [1.00, null, null],
+          [0.28, 0.72, null],
+          [0.12, 0.35, 0.53]
+        ],
+        crossProbs: [
+          [0.82, 0.10, 0.04, 0.04],
+          [0.06, 0.08, 0.24, 0.62],
+          [0.08, 0.78, 0.06, 0.08]
+        ],
+        crossNote: '인코더-디코더 어텐션: "학생" 위치의 Query가 영어 be동사 "am"(78%)에 집중하여 한국어 서술어 "이다"를 예측합니다.'
+      },
+      {
+        step: 4,
+        inputs: ['<bos>', '나는', '학생', '이다'],
+        predicted: '<eos>',
+        prob: '98.9%',
+        explain: 'Step 4: [<bos>, 나는, 학생, 이다]가 모두 입력되어 원문 전체 의미가 반영되었으므로 문장 종료 기호 <eos>를 예측하고 생성을 완료합니다.',
+        causalProbs: [
+          [1.00, null, null, null],
+          [0.28, 0.72, null, null],
+          [0.12, 0.35, 0.53, null],
+          [0.10, 0.25, 0.30, 0.35]
+        ],
+        crossProbs: [
+          [0.82, 0.10, 0.04, 0.04],
+          [0.06, 0.08, 0.24, 0.62],
+          [0.08, 0.78, 0.06, 0.08],
+          [0.25, 0.25, 0.20, 0.30]
+        ],
+        crossNote: '인코더-디코더 어텐션: 원문 4개 토큰("I am a student")의 정보가 모두 번역에 반영되었음을 확인하고 종료 토큰 <eos>를 출력합니다.'
+      }
+    ];
+
+    let decCurrentStepIdx = 0;
+    let decAutoTimer = null;
+
+    function changeDecoderStep(delta) {
+      decCurrentStepIdx = (decCurrentStepIdx + delta + DEC_STEPS.length) % DEC_STEPS.length;
+      renderDecoderSimulator();
+    }
+
+    function resetDecoderSim() {
+      if (decAutoTimer) toggleAutoPlayDecoder();
+      decCurrentStepIdx = 0;
+      renderDecoderSimulator();
+    }
+
+    function toggleAutoPlayDecoder() {
+      const btn = document.getElementById('btn-dec-autoplay');
+      if (decAutoTimer) {
+        clearInterval(decAutoTimer);
+        decAutoTimer = null;
+        btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i> 자동 재생`;
+      } else {
+        btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i> 일시 정지`;
+        decAutoTimer = setInterval(() => {
+          changeDecoderStep(1);
+        }, 2200);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderDecoderSimulator() {
+      const state = DEC_STEPS[decCurrentStepIdx];
+      document.getElementById('dec-step-indicator').textContent = `Step ${state.step} / ${DEC_STEPS.length}`;
+      document.getElementById('dec-input-explain').textContent = state.explain;
+      document.getElementById('dec-cross-explain').textContent = state.crossNote;
+
+      const lastCrossRow = state.crossProbs[state.crossProbs.length - 1];
+      document.getElementById('dec-encoder-tokens').innerHTML = DEC_SOURCE_TOKENS.map((t, j) => {
+        const w = lastCrossRow[j];
+        return `
+          <div class="px-2.5 py-1 rounded-lg font-mono text-xs border transition ${
+            w > 0.4 ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold shadow' : 'bg-slate-900 border-slate-800 text-slate-300'
+          }">
+            ${escapeHtml(t)} <span class="text-[10px] text-cyan-400">${Math.round(w * 100)}%</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('dec-input-tokens').innerHTML = state.inputs.map((t, idx) => `
+        <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-semibold border ${
+          idx === state.inputs.length - 1
+            ? 'bg-orange-500/20 border-orange-400 text-orange-200'
+            : 'bg-slate-900 border-slate-800 text-slate-300'
+        }">${escapeHtml(t)}</span>
+      `).join('');
+
+      document.getElementById('dec-output-prediction').innerHTML = `
+        <span class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-mono text-sm font-extrabold shadow-lg shadow-emerald-500/20">
+          ${escapeHtml(state.predicted)}
+        </span>
+        <span class="text-xs font-mono text-emerald-400">Softmax 확률: ${state.prob}</span>
+      `;
+
+      const allTargetInputs = ['<bos>', '나는', '학생', '이다'];
+      const fullCausal = DEC_STEPS[3].causalProbs;
+      const causalGrid = document.getElementById('dec-causal-matrix');
+      causalGrid.style.gridTemplateColumns = `64px repeat(4, minmax(54px, 1fr))`;
+      causalGrid.innerHTML = '';
+
+      const cCorner = document.createElement('div');
+      cCorner.className = 'text-[10px] text-slate-500 flex items-center justify-end pr-2';
+      cCorner.textContent = 'Q \\ K';
+      causalGrid.appendChild(cCorner);
+
+      allTargetInputs.forEach((tok, j) => {
+        const th = document.createElement('div');
+        th.className = `text-center py-1 text-[11px] font-bold ${j < state.step ? 'text-orange-300' : 'text-slate-600'}`;
+        th.textContent = tok;
+        causalGrid.appendChild(th);
+      });
+
+      for (let i = 0; i < 4; i++) {
+        const activeRow = i < state.step;
+        const isCurrentStepRow = i === state.step - 1;
+        const rl = document.createElement('div');
+        rl.className = `text-right pr-2 py-2 text-[11px] font-bold ${
+          isCurrentStepRow ? 'text-orange-400' : (activeRow ? 'text-slate-300' : 'text-slate-600')
+        }`;
+        rl.textContent = allTargetInputs[i];
+        causalGrid.appendChild(rl);
+
+        for (let j = 0; j < 4; j++) {
+          const cell = document.createElement('div');
+          const isMasked = j > i;
+          cell.className = `h-11 rounded-lg flex flex-col items-center justify-center border transition ${
+            !activeRow ? 'opacity-25 ' : ''
+          }${isCurrentStepRow ? 'ring-2 ring-orange-400 ' : ''}`;
+
+          if (isMasked) {
+            cell.className += 'bg-rose-950/60 border-rose-800/70 text-rose-400';
+            cell.innerHTML = `<span class="text-xs font-bold">-∞</span><span class="text-[9px] text-rose-300/80">0%</span>`;
+          } else {
+            const p = fullCausal[i][j];
+            cell.className += 'bg-emerald-950/70 border-emerald-700/70 text-emerald-300';
+            cell.innerHTML = `<span class="text-xs font-bold">${Math.round(p * 100)}%</span><span class="text-[9px] text-emerald-400/80">허용</span>`;
+          }
+          causalGrid.appendChild(cell);
+        }
+      }
+
+      const fullCross = DEC_STEPS[3].crossProbs;
+      const crossGrid = document.getElementById('dec-cross-matrix');
+      crossGrid.style.gridTemplateColumns = `64px repeat(4, minmax(54px, 1fr))`;
+      crossGrid.innerHTML = '';
+
+      const xCorner = document.createElement('div');
+      xCorner.className = 'text-[10px] text-slate-500 flex items-center justify-end pr-2';
+      xCorner.textContent = 'Q_dec\\K_enc';
+      crossGrid.appendChild(xCorner);
+
+      DEC_SOURCE_TOKENS.forEach(tok => {
+        const th = document.createElement('div');
+        th.className = 'text-center py-1 text-[11px] font-bold text-cyan-300';
+        th.textContent = tok;
+        crossGrid.appendChild(th);
+      });
+
+      for (let i = 0; i < 4; i++) {
+        const activeRow = i < state.step;
+        const isCurrentStepRow = i === state.step - 1;
+        const rl = document.createElement('div');
+        rl.className = `text-right pr-2 py-2 text-[11px] font-bold ${
+          isCurrentStepRow ? 'text-amber-300' : (activeRow ? 'text-slate-300' : 'text-slate-600')
+        }`;
+        rl.textContent = allTargetInputs[i];
+        crossGrid.appendChild(rl);
+
+        for (let j = 0; j < 4; j++) {
+          const p = fullCross[i][j];
+          const cell = document.createElement('div');
+          cell.className = `h-11 rounded-lg flex items-center justify-center border font-bold text-xs transition ${
+            !activeRow ? 'opacity-20 bg-slate-900 border-slate-800 text-slate-500' :
+            (p > 0.5 ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-amber-950/50 text-amber-200 border-amber-800/60')
+          } ${isCurrentStepRow && activeRow ? 'ring-2 ring-amber-400' : ''}`;
+          cell.textContent = `${Math.round(p * 100)}%`;
+          crossGrid.appendChild(cell);
+        }
+      }
+    }
+
+    // =====================================================
+    // TAB 4: POSITIONAL ENCODING VISUALIZER LOGIC
+    // =====================================================
+    const PE_MAX_POS = 30;
+    const PE_D_MODEL = 64;
+
+    function getPEValue(pos, dimIdx, dModel = PE_D_MODEL) {
+      const i = Math.floor(dimIdx / 2);
+      const angle = pos / Math.pow(10000, (2 * i) / dModel);
+      return dimIdx % 2 === 0 ? Math.sin(angle) : Math.cos(angle);
+    }
+
+    function updatePositionalEncoding() {
+      const pos1 = parseInt(document.getElementById('pe-pos-slider').value);
+      const dimPairIdx = parseInt(document.getElementById('pe-dim-slider').value);
+      const offsetK = parseInt(document.getElementById('pe-offset-slider').value);
+      const pos2 = Math.min(PE_MAX_POS - 1, pos1 + offsetK);
+
+      const geomFactor = Math.pow(10000, (2 * dimPairIdx) / PE_D_MODEL);
+      document.getElementById('pe-pos-label').textContent = `pos = ${pos1}`;
+      document.getElementById('pe-dim-label').textContent = `i = ${dimPairIdx} (2i=${2*dimPairIdx}, 2i+1=${2*dimPairIdx+1})`;
+      document.getElementById('pe-wavelength-info').textContent = `파장 λ = ${geomFactor.toFixed(1)} · 2π (주파수 ω = 1/${geomFactor.toFixed(1)})`;
+      document.getElementById('pe-offset-label').textContent = `k = +${offsetK} (비교 pos = ${pos2})`;
+
+      const sinVal = getPEValue(pos1, 2 * dimPairIdx).toFixed(3);
+      const cosVal = getPEValue(pos1, 2 * dimPairIdx + 1).toFixed(3);
+      document.getElementById('pe-exact-values').textContent = `pos=${pos1}에서 sin=${sinVal}, cos=${cosVal}`;
+
+      drawPEHeatmap(pos1, pos2, dimPairIdx);
+      drawPEDimWave(pos1, dimPairIdx);
+      drawPEWaveComparison(pos1, pos2);
+    }
+
+    function drawPEHeatmap(highlightPos1, highlightPos2, dimPairIdx) {
+      const canvas = document.getElementById('pe-heatmap-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padLeft = 48;
+      const padTop = 24;
+      const cellW = (w - padLeft - 10) / PE_D_MODEL;
+      const cellH = (h - padTop - 10) / PE_MAX_POS;
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      ctx.fillText('차원 인덱스 (2i: sin, 2i+1: cos) → 파장이 기하급수적으로 증가', padLeft, 15);
+
+      for (let p = 0; p < PE_MAX_POS; p++) {
+        const y = padTop + p * cellH;
+        if (p % 5 === 0 || p === highlightPos1 || p === highlightPos2) {
+          ctx.fillStyle = p === highlightPos1 ? '#22d3ee' : (p === highlightPos2 ? '#818cf8' : '#64748b');
+          ctx.fillText(`p=${p}`, 4, y + cellH * 0.8);
+        }
+
+        for (let d = 0; d < PE_D_MODEL; d++) {
+          const val = getPEValue(p, d);
+          const x = padLeft + d * cellW;
+
+          if (val >= 0) {
+            ctx.fillStyle = `rgba(34, 211, 238, ${val.toFixed(2)})`;
+          } else {
+            ctx.fillStyle = `rgba(244, 63, 94, ${(-val).toFixed(2)})`;
+          }
+          ctx.fillRect(x, y, cellW - 0.5, cellH - 0.5);
+        }
+
+        if (p === highlightPos1 || p === highlightPos2) {
+          ctx.strokeStyle = p === highlightPos1 ? '#22d3ee' : '#818cf8';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(padLeft, y, PE_D_MODEL * cellW, cellH);
+        }
+      }
+
+      // Highlight selected dimension pair (2i, 2i+1) column
+      const colX = padLeft + (2 * dimPairIdx) * cellW;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(colX, padTop, cellW * 2, PE_MAX_POS * cellH);
+    }
+
+    function drawPEDimWave(highlightPos, dimPairIdx) {
+      const canvas = document.getElementById('pe-dim-wave-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const midY = h / 2;
+      const amp = (h / 2) - 18;
+      const padX = 16;
+
+      // Zero horizontal axis
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padX, midY);
+      ctx.lineTo(w - padX, midY);
+      ctx.stroke();
+
+      const geomFactor = Math.pow(10000, (2 * dimPairIdx) / PE_D_MODEL);
+
+      // Draw Sin Wave (2i)
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (let px = 0; px <= 200; px++) {
+        const posCont = (px / 200) * (PE_MAX_POS - 1);
+        const v = Math.sin(posCont / geomFactor);
+        const x = padX + (px / 200) * (w - 2 * padX);
+        const y = midY - v * amp;
+        if (px === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Draw Cos Wave (2i+1)
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (let px = 0; px <= 200; px++) {
+        const posCont = (px / 200) * (PE_MAX_POS - 1);
+        const v = Math.cos(posCont / geomFactor);
+        const x = padX + (px / 200) * (w - 2 * padX);
+        const y = midY - v * amp;
+        if (px === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Highlight current pos marker
+      const markerX = padX + (highlightPos / (PE_MAX_POS - 1)) * (w - 2 * padX);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(markerX, 8);
+      ctx.lineTo(markerX, h - 8);
+      ctx.stroke();
+    }
+
+    function drawPEWaveComparison(pos1, pos2) {
+      const canvas = document.getElementById('pe-wave-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const midY = h / 2;
+      const amp = (h / 2) - 16;
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
+
+      const vec1 = [];
+      const vec2 = [];
+      for (let d = 0; d < PE_D_MODEL; d++) {
+        vec1.push(getPEValue(pos1, d));
+        vec2.push(getPEValue(pos2, d));
+      }
+
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      vec1.forEach((v, idx) => {
+        const x = (idx / (PE_D_MODEL - 1)) * (w - 20) + 10;
+        const y = midY - v * amp;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      vec2.forEach((v, idx) => {
+        const x = (idx / (PE_D_MODEL - 1)) * (w - 20) + 10;
+        const y = midY - v * amp;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      let dot = 0, n1 = 0, n2 = 0;
+      for (let i = 0; i < PE_D_MODEL; i++) {
+        dot += vec1[i] * vec2[i];
+        n1 += vec1[i] * vec1[i];
+        n2 += vec2[i] * vec2[i];
+      }
+      const sim = dot / (Math.sqrt(n1) * Math.sqrt(n2));
+      document.getElementById('pe-dot-similarity').textContent = `코사인 유사도: ${sim.toFixed(3)}`;
+    }
+
+    // =====================================================
+    // GLOBAL TAB SWITCHER & INITIALIZATION
+    // =====================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+        b.classList.add('text-slate-400');
+      });
+
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`btn-${tabId}`);
+      activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow');
+      activeBtn.classList.remove('text-slate-400');
+
+      if (tabId === 'tab2') {
+        requestAnimationFrame(() => updateSelfAttentionLab());
+      } else if (tabId === 'tab3') {
+        renderDecoderSimulator();
+      } else if (tabId === 'tab4') {
+        updatePositionalEncoding();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      renderMathSafe(document.body);
+
+      inspectBlock('enc_mha');
+      initHeadButtons();
+      updateSelfAttentionLab();
+      renderDecoderSimulator();
+      updatePositionalEncoding();
+    });
+
+    window.addEventListener('resize', () => {
+      drawSAConnectionLines();
+    });
+  </script>
+</body>
+</html>

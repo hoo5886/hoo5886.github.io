@@ -115,6 +115,8 @@ $$\frac{\partial \mathcal{L}}{\partial X} = \frac{\partial \mathcal{L}}{\partial
   2. **특징 시각화 (Feature Visualization)**: 특정 은닉 뉴런을 최대로 활성화시키는 가상의 입력 이미지를 역생성할 때 사용.
   3. **모델 체이닝(Chaining)**: 앞단에 또 다른 모델(예: Feature Extractor)이 결합되어 있을 때 그 모델로 오차를 계속 전파하기 위해 사용.
 
+{{< lab src="/labs/backpropagation.html" title="역전파(Backpropagation) 인터랙티브 시뮬레이터" height="820" caption="순전파·역전파 애니메이션과 파라미터 슬라이더로 미분값(Gradient) 전파 과정을 직접 실험해보세요." >}}
+
 ---
 
 ## 5. 실행 가능한 순수 NumPy 구현 (Step-by-Step Code)
