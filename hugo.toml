@@ -74,7 +74,7 @@ buildExpired = false
   SiteVerificationTag = 'sRSbwwh-EA4R1pamS9yN4pzVaNl-9wYhuO83eXwp0uo'
 
 [params.analytics.naver]
-  SiteVerificationTag = ''
+  SiteVerificationTag = 'bf0b15a6b9bc3bb960b62e55b4c0245e29cbdedc'
 
 [params.analytics.goatcounter]
   enable = false
