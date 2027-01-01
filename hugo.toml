@@ -77,8 +77,8 @@ buildExpired = false
   SiteVerificationTag = 'bf0b15a6b9bc3bb960b62e55b4c0245e29cbdedc'
 
 [params.analytics.goatcounter]
-  enable = false
-  code = ''
+  enable = true
+  code = 'hoo5886'
 
 # Giscus 댓글 (GitHub Discussions 활성화 후 enable = true, categoryId 입력)
 [params.giscus]
