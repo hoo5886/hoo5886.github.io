@@ -10,6 +10,7 @@ AGENTS.md
 feature_list.json
 progress.md
 docs/maintenance-guide.md
+docs/comments-and-monitoring-guide.md
 scripts/migrate_obsidian.py
 scripts/test_migrate_obsidian.py
 scripts/migration_manifest.json
