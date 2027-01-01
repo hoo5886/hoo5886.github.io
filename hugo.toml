@@ -82,7 +82,7 @@ buildExpired = false
 
 # Giscus 댓글 (GitHub Discussions 활성화 후 enable = true, categoryId 입력)
 [params.giscus]
-  enable = false
+  enable = true
   repo = 'hoo5886/hoo5886.github.io'
   repoId = 'R_kgDOWk4Pqg'
   category = 'Announcements'
