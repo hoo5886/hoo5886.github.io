@@ -26,7 +26,6 @@
     script.setAttribute('data-input-position', '{{ $g.inputPosition | default "top" }}');
     script.setAttribute('data-theme', getGiscusTheme());
     script.setAttribute('data-lang', '{{ $g.lang | default "ko" }}');
-    script.setAttribute('data-loading', 'lazy');
     container.appendChild(script);
 
     const toggle = document.getElementById('theme-toggle');
