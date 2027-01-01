@@ -71,7 +71,7 @@ buildExpired = false
 
 # 검색 콘솔 인증 태그 및 방문자 통계 스위치 (필요 시 활성화)
 [params.analytics.google]
-  SiteVerificationTag = ''
+  SiteVerificationTag = 'sRSbwwh-EA4R1pamS9yN4'
 
 [params.analytics.naver]
   SiteVerificationTag = ''
