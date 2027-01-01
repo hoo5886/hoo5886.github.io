@@ -18,7 +18,7 @@ buildExpired = false
   minifyOutput = true
 
 [outputs]
-  home = ['HTML', 'RSS', 'JSON']
+  home = ['HTML', 'RSS']
 
 [taxonomies]
   category = 'categories'
@@ -93,16 +93,6 @@ buildExpired = false
   inputPosition = 'top'
   lang = 'ko'
 
-[params.fuseOpts]
-  isCaseSensitive = false
-  shouldSort = true
-  location = 0
-  distance = 1000
-  threshold = 0.4
-  minMatchCharLength = 0
-  limit = 10
-  keys = ['title', 'permalink', 'summary', 'content']
-
 [[menu.main]]
   identifier = 'categories'
   name = 'Categories'
@@ -120,12 +110,6 @@ buildExpired = false
   name = 'Archives'
   url = '/archives/'
   weight = 30
-
-[[menu.main]]
-  identifier = 'search'
-  name = 'Search'
-  url = '/search/'
-  weight = 40
 
 [[menu.main]]
   identifier = 'about'

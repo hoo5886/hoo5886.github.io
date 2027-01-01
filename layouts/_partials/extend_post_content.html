@@ -126,7 +126,7 @@
     const dialogClose = document.getElementById('img-lightbox-close');
     if (dialog && dialogImg && dialogCap) {
       document.querySelectorAll('.post-content img').forEach((img) => {
-        if (img.closest('a')) return;
+        if (img.closest('a') || img.hasAttribute('data-no-lightbox')) return;
         img.classList.add('is-zoomable');
         img.addEventListener('click', () => {
           dialogImg.src = img.currentSrc || img.src;
