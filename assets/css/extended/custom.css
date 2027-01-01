@@ -1038,3 +1038,24 @@ dialog.img-lightbox::backdrop {
     font-size: 0.92rem;
   }
 }
+
+/* About page circular profile avatar */
+.post-content .about-profile {
+  margin: 0 0 1.25rem;
+}
+
+.post-content .about-avatar {
+  display: block;
+  width: 148px;
+  height: 148px;
+  margin: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  border: 2px solid var(--border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="dark"] .post-content .about-avatar {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+}
